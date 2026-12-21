@@ -1,0 +1,7 @@
+.noa-cache/
+*.dll
+*.exe
+*.pdb
+__pycache__/
+generated.h
+conformance.c

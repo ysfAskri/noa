@@ -1,6 +1,20 @@
-# NØA 0.2 measurements
+# NØA measurements
 
-## Native code
+## 0.3 · Direct machine code for Windows x64
+
+Run `node benchmark-x64.js` on Windows x64 with 64-bit Node.js and Python. No C compiler is involved. The [driver](benchmark-x64.js) measures the sum of even squares using the same fixed input distribution as the older experiment below. Repeat it three times to reproduce the aggregation. All four variants passed the VM checks.
+
+| Values | Scalar | Unrolled ×4 | Mask | AVX2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | **6.332 ns** | 8.810 ns | 8.308 ns | 9.181 ns |
+| 256 | 207.239 ns | 142.444 ns | 239.331 ns | **31.529 ns** |
+| 4,096 | 4,125.391 ns | 2,505.859 ns | 4,249.609 ns | **555.127 ns** |
+
+These are median nanoseconds per pass on one Intel Core Ultra 9 185H running Windows x64, Node 24.16 and Python 3.13. Each cell is a median of three process medians. At 4,096 elements the three AVX2 medians were 553.467, 562.012 and 555.127 ns. The gain was **7.43× over the direct scalar loop** and **4.51× over the unrolled loop**. The eight-element winner varied by run. AVX2 needs at least 16 values to enter its vector loop.
+
+The [worker](measure.py) checks 45 inputs per candidate, calibrates the number of passes, rotates order and records nine rounds after two warm-ups. It times repeated passes over the same in-memory buffer through the DLL's batch function. The measurements exclude code generation, loading, checking, cache I/O and almost all host-call overhead. The CPU was not pinned. The 0.2 benchmark includes a function call per pass and uses a different harness. Do not compare the two tables as a version speedup or a language ranking.
+
+## 0.2 · C export
 
 Question: how fast is a function generated from [even → square → sum](examples/energy.json) on an in-memory array of signed 16-bit integers?
 

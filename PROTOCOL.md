@@ -1,4 +1,4 @@
-# NØA 0.2 agent protocol
+# NØA 0.3 agent protocol
 
 Call `require("./noa").request(message)` or send one UTF-8 JSON object to `node cli.js` on stdin. The CLI writes one JSON object. No state persists across requests. Pass the returned `program` into the next request.
 
@@ -6,7 +6,9 @@ Call `require("./noa").request(message)` or send one UTF-8 JSON object to `node 
 | --- | --- | --- | --- |
 | describe | — | — | version, limits, requests, types, operations, examples |
 | check | program | — | output type and expanded step count |
-| run | program | backend | value, backend, kernels |
+| run | program | backend | value, backend and kernel count or native selection report |
+| emitX64 | program | variant | target, variant, available, codeBytes, format, dllBase64 |
+| tune | program | — | value, winner, cache, checkedInputs, rejected, timing details for nonempty input |
 | trace | program | — | trace of {id, op, value} |
 | patch | program, edits | — | validated program |
 | factor | program | name | program, extracted or null |
@@ -52,6 +54,10 @@ console.log(noa.request({action:"audit",program,reference,domain,backend:"wasm"}
 
 ## Execution targets
 
+`emitX64` writes a Windows PE32+ DLL to a base64 string, defaulting to `scalar`. It can run in a browser. Use `available` to discover valid variants for a program. This field describes generated implementations, not your CPU features.
+
+`tune` and `run` with `backend:"auto"` require Node on Windows x64 with 64-bit Python. Both validate native results against the reference VM. Tune forces measurement. Auto reuses the saved winner when applicable. Unsupported programs return an error. Audit supports only js and wasm. The CLI-only `build` command writes a DLL to a new path and is deliberately absent from the JSON request API. See [the x64 contract](X64.md).
+
 `run` defaults to `js`. With `backend:"wasm"`, supported reductions use generated WebAssembly. A sum or count can absorb up to eight adjacent, unshared even, odd or square operations. Other instructions remain interpreted. The reported backend is wasm only if at least one kernel ran. Traces always use JS to retain intermediate values.
 
 `emitC` accepts a single signed 16-bit list, optional consistent parity filtering and up to one square, ending in sum or count. The emitted function takes new data at each call. The [native contract and benchmark](BENCHMARKS.md) describe the target. No supplied code is compiled or executed by this action.
@@ -68,6 +74,10 @@ node cli.js patch examples/composed.json examples/to-odd.json
 node cli.js verify examples/composed.json examples/cases.json
 node cli.js synthesize examples/learn.json 3
 node cli.js emitC examples/energy.json
+node cli.js emitX64 examples/energy.json scalar
+node cli.js tune examples/energy.json
+node cli.js run examples/energy.json auto
+node cli.js build examples/energy.json energy.dll
 ```
 
 For audit, use the JSON request on stdin or the JavaScript API above.

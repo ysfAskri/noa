@@ -14,6 +14,6 @@ const app = read("app.js")
   .replace("/*EXAMPLES*/", () => JSON.stringify(examples))
   .replace("/*TRAINING*/", () => JSON.stringify(require("./examples/learn.json")));
 const html = read("template.html")
-  .replace("/*CORE*/", () => ["wasm.js","native.js","noa.js"].map(read).join("\n"))
+  .replace("/*CORE*/", () => ["wasm.js","native.js","x64.js","noa.js"].map(read).join("\n"))
   .replace("/*APP*/", () => app);
 fs.writeFileSync(path.join(__dirname,"NOA.html"),html);

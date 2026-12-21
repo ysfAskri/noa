@@ -1,10 +1,31 @@
 # NØA · A programming language for AI agents
 
-**An agent can describe what a program should do, generate candidates, edit a single instruction and check the result against a reference.** NØA 0.2 is an experimental language for arithmetic and numeric lists. It runs locally with no model or package dependencies.
+**Give an agent examples. Get a program, test it, and compile it straight to x86-64.** NØA 0.3 is an experimental language for arithmetic and numeric lists. It can measure multiple implementations on your CPU and remember which one won.
 
 [Download the playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Agent protocol](PROTOCOL.md) · [Native benchmarks](BENCHMARKS.md) · [Français](README.fr.md)
 
 ![NØA, a programming language for AI agents. Two instructions share one input to compute a mean.](graph.svg)
+
+## New in 0.3 · Direct machine code
+
+The [x64 backend](x64.js) writes instructions, resolves jumps and produces a Windows DLL in memory. There is no C, assembler or external linker in this path.
+
+```sh
+git clone https://github.com/ysfAskri/noa.git
+cd noa
+node cli.js build examples/energy.json energy.dll scalar
+```
+
+The command above works with Node.js alone, including on a non-Windows build host. To let NØA select a variant, use Windows x64 with Node.js and 64-bit Python 3.
+
+```sh
+node cli.js tune examples/energy.json
+node cli.js build examples/energy.json tuned.dll
+```
+
+For the example above, NØA compares a scalar loop, four-way unrolling, branchless masking and AVX2 where supported. The tuner checks outputs against the VM before timing, then caches the winning strategy locally. The DLL accepts fresh data. Open **Code machine** in the [offline playground](NOA.html) to inspect the instruction bytes or export a variant manually.
+
+The first native target handles **one signed 16-bit list**, optional even or odd filtering, at most one square, then sum or count. [Native guide and calling example](X64.md) · [Measurements](BENCHMARKS.md).
 
 ## Give it examples. Get an executable program.
 
@@ -15,8 +36,6 @@
 | `[-2, 3, 5]` | 4 |
 
 ```sh
-git clone https://github.com/ysfAskri/noa.git
-cd noa
 node cli.js synthesize examples/learn.json
 ```
 
@@ -74,13 +93,14 @@ An agent sends one JSON request to `node cli.js` on standard input and reads one
 | Generate, refactor or repair a program | `synthesize`, `factor`, `patch` |
 | Execute and inspect intermediate values | `run`, `trace` |
 | Check examples or find a counterexample on a finite domain | `verify`, `audit` |
-| Generate a specialized C function for signed 16-bit input | `emitC` |
+| Emit a DLL or measure native candidates | `emitX64`, `tune` |
+| Generate optional C source for integration | `emitC` |
 
 ## From a program to machine code
 
-The **JavaScript VM** is the reference interpreter. The **WebAssembly backend** emits binary instructions for supported list reductions. The **C target** generates a standalone function, including an AVX2 implementation for supported sums of squares. A C compiler turns the function into native machine code.
+The **JavaScript VM** provides the reference result. **WebAssembly** fuses supported list reductions in the browser or Node. **Windows x64** runs independently of the VM once exported. The earlier **C exporter** remains available separately.
 
-On one local benchmark, the generated AVX2 loop took **688 ns** for 4,096 signed 16-bit numbers. The faster of two ordinary C implementations took **1,499 ns**. At eight numbers, ordinary C was faster. See the [reproduction steps and limitations](BENCHMARKS.md). This comparison covers one algorithm on one CPU.
+For the sum of even squares over 4,096 elements on one Intel Core Ultra 9 185H, the direct AVX2 loop took **555 ns** per pass versus **4,125 ns** for the direct scalar loop. Short inputs favored other variants. These are warm kernel timings, excluding compilation and process startup. [Reproduce the benchmark](BENCHMARKS.md).
 
 ## Develop
 
@@ -88,10 +108,11 @@ Use Node.js 22 or newer. No install step is needed.
 
 ```sh
 node test.js
+node test-x64.js --static
 node benchmark.js
 node build.js
 ```
 
-The build embeds [the agent runtime](noa.js), [Wasm emitter](wasm.js), [native emitter](native.js), examples and [playground logic](app.js) in a single HTML file. The runtime has bounded execution and floating-point arithmetic. Its checks are experimental and do not provide a general proof of correctness.
+The build embeds the [agent runtime](noa.js), emitters, examples and [playground logic](app.js) in a single HTML file. On Windows x64 with Python, run `node test-x64.js` for native execution tests. These checks are experimental and do not provide a general proof of correctness.
 
 Have a case where an agent chose the wrong program or an optimization changed a result? [Share a minimal program, input and expected output](https://github.com/ysfAskri/noa/issues/new).

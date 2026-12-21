@@ -71,6 +71,7 @@ function fail(e) {
   draw();
 }
 function prepare() {
+  if (!$("machine").hidden) renderMachine();
   trace = []; plan = []; failed = false;
   $("error").textContent = $("stats").textContent = $("speed").textContent = "";
   try {
@@ -179,15 +180,49 @@ $("factor").onclick = () => {
   } catch (err) { note(err.message); }
 };
 
-function tab(agent) {
-  $("learn").hidden = agent;
-  $("agent").hidden = !agent;
-  $("learnTab").setAttribute("aria-pressed",String(!agent));
-  $("agentTab").setAttribute("aria-pressed",String(agent));
+function renderMachine() {
+  $("saveDLL").disabled = true;
+  $("meta").textContent = $("targetNote").textContent = "";
+  try {
+    const program = parse();
+    const base = NOA.request({action:"emitX64",program});
+    if (!base.ok) throw Error(base.error.message);
+    const titles = {scalar:"Scalaire",unroll4:"Déroulage ×4",mask:"Sans branche",avx2:"AVX2 · 16 voies",length:"Longueur directe"};
+    const selected = $("variant").value;
+    $("variant").replaceChildren(...base.available.map(v => new Option(titles[v],v)));
+    if (base.available.includes(selected)) $("variant").value = selected;
+    const variant = $("variant").value;
+    const result = NOA.request({action:"emitX64",variant,program});
+    if (!result.ok) throw Error(result.error.message);
+    const bytes = Uint8Array.from(atob(result.dllBase64),s => s.charCodeAt(0));
+    const code = bytes.slice(512,512+result.codeBytes);
+    const hex = (n,width=2) => n.toString(16).padStart(width,"0").toUpperCase();
+    const lines = [];
+    for (let i=0;i<code.length;i+=8)
+      lines.push(hex(i,4)+"   "+Array.from(code.slice(i,i+8),n=>hex(n)).join(" "));
+    $("meta").textContent = code.length+" octets de code";
+    $("binary").textContent = lines.join("\n");
+    $("targetNote").textContent = variant==="avx2" ? "Cette DLL exige un processeur compatible AVX2." :
+      "Fonction noa_run · Entrée int16[] · Sortie int64";
+    $("saveDLL").onclick = () => download(bytes,"noa-"+variant+".dll","application/octet-stream");
+    $("saveDLL").disabled = false;
+  } catch (e) {
+    $("binary").textContent = e.message;
+    $("targetNote").textContent = "Essayez le programme « Carrés pairs ».";
+  }
+}
+$("variant").onchange = renderMachine;
+function tab(selected) {
+  for (const id of ["learn","machine","agent"]) {
+    $(id).hidden = id !== selected;
+    $(id+"Tab").setAttribute("aria-pressed",String(id === selected));
+  }
+  if (selected === "machine") renderMachine();
   note("");
 }
-$("learnTab").onclick = () => tab(false);
-$("agentTab").onclick = () => tab(true);
+$("learnTab").onclick = () => tab("learn");
+$("agentTab").onclick = () => tab("agent");
+$("machineTab").onclick = () => tab("machine");
 
 function invalidate() {
   $("suggestions").replaceChildren();
@@ -236,7 +271,7 @@ $("examples").oninput = invalidate;
 $("add").onclick = () => addCase({inputs:{0:[]},expected:0});
 $("find").onclick = () => discover(true);
 const presets = {
-  check:{}, run:{backend:"wasm"}, describe:{}, trace:{}, emitC:{},
+  check:{}, run:{backend:"wasm"}, describe:{}, trace:{}, emitX64:{variant:"scalar"}, emitC:{},
   patch:{edits:[{id:1,was:"even",op:"odd",args:[0]}]},
   factor:{name:"evenEnergy"}, verify:{cases:training}, synthesize:{cases:training},
   audit:{reference:examples[0],domain:{id:0,values:[-2,-1,0,1,2],maxLength:4},backend:"wasm"}

@@ -1,8 +1,9 @@
 "use strict";
-// NØA 0.2 — no host code evaluation, no global registry of user operations.
+// NØA 0.3 — no host code evaluation, no global registry of user operations.
 const NOA = (() => {
   const wasm = typeof module !== "undefined" ? require("./wasm") : NOAWasm;
   const native = typeof module !== "undefined" ? require("./native") : NOANative;
+  const x64 = typeof module !== "undefined" ? require("./x64") : NOAX64;
   const limits = Object.freeze({nodes:64, list:4096, definitions:32, params:8, steps:512});
   const validId = id => Number.isSafeInteger(id) && id >= 0;
   const record = x => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -38,18 +39,20 @@ const NOA = (() => {
 
   function describe() {
     return {
-      version:"0.2", limits,
+      version:"0.3", limits,
       requests:{
         describe:[], check:["program"], run:["program","backend?"], trace:["program"],
         patch:["program","edits"], factor:["program","name?"], verify:["program","cases"],
-        synthesize:["cases","maxDepth?"], emitC:["program"],
+        synthesize:["cases","maxDepth?"], emitC:["program"], emitX64:["program","variant?"],
+        tune:["program"],
         audit:["program","reference","domain","backend?"]
       },
       example:{action:"run",program:{nodes:[[0,"input",[1,2,3]],[1,"sum",0]],out:1}},
       edit:{id:1,was:"sum",op:"count",args:[0]},
       test:{inputs:{"0":[1,2,3]},expected:6},
       synthesis:"1–16 cases. One list at ID 0, up to 128 items per list. Unary pipelines of length 1–5.",
-      backends:["js","wasm"],
+      backends:["js","wasm","auto"],
+      native:"emitX64 produces a Windows x64 DLL. tune and run/auto require local Node and Python x64 on Windows.",
       program:"{nodes: [[id, op, ...args]], out: id, defs?: {name: {params, nodes, out}}}",
       operands:"input takes a literal. Other arguments are node IDs. Parameter IDs start at 0 in each definition.",
       types:["num", "list"],
@@ -224,7 +227,14 @@ const NOA = (() => {
     return optimized;
   }
 
+  function optimize(program,mode) {
+    if (typeof module === "undefined")
+      fail("PLATFORM","Exécutez cette commande depuis Node.js sous Windows x64");
+    return require("./tune").optimize(program,{compile,run},mode);
+  }
+
   function execute(program,backend = "js") {
+    if (backend === "auto") return optimize(program,"auto");
     if (!["js","wasm"].includes(backend)) fail("BACKEND","Moteur inconnu");
     const plan = compile(program), values = new Map();
     const instructions = backend === "wasm" ? fuse(plan) : plan;
@@ -391,6 +401,7 @@ const NOA = (() => {
   // Exhaust finite domains only. Compare the candidate with the reference VM
   // on every list over an explicit alphabet, shortest inputs first.
   function audit(program,reference,domain,backend="js") {
+    if (!["js","wasm"].includes(backend)) fail("BACKEND","audit accepte js ou wasm");
     const {id,values,maxLength} = domain ?? {};
     if (!validId(id) || !Array.isArray(values) || !values.length || values.length>16 ||
         !Number.isInteger(maxLength) || maxLength<0 || maxLength>8)
@@ -432,6 +443,8 @@ const NOA = (() => {
         }
         case "run": return {ok:true,...execute(program,message.backend)};
         case "emitC": return {ok:true,...native.emit(compile(program))};
+        case "emitX64": return {ok:true,...x64.emit(native.lower(compile(program)),message.variant)};
+        case "tune": return {ok:true,...optimize(program,"refresh")};
         case "audit": return {ok:true,...audit(program,message.reference,message.domain,message.backend)};
         case "trace": return {ok:true,trace:[...steps(program)]};
         case "patch": return {ok:true,program:patch(program,edits)};
