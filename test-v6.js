@@ -13,7 +13,7 @@ const compact=program=>{
 };
 const run=(program,args=[])=>request({action:"run",program,args});
 const repair=(program,cases,other={})=>request({action:"repair",program,cases,...other});
-assert.equal(noa.describe().version,"0.7");
+assert.equal(noa.describe().version,"0.8");
 let images=0;
 for(const file of fs.readdirSync(path.join(__dirname,"examples")).filter(f=>f.endsWith(".noa"))) {
   const source=read(file),short=compact(source);

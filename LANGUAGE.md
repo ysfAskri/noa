@@ -1,4 +1,4 @@
-# NØA 0.7 · Structured programs
+# NØA 0.8 · Structured programs
 
 A program is a set of named functions. A zero-argument `main` is the entry point. The text syntax and JSON form use the same name resolution, numeric semantics and compiler.
 
@@ -16,6 +16,42 @@ node cli.js build examples/energy.noa baseline.exe O0
 The last command prints 120. Node.js 22+ is enough to build on any host. For Linux x86-64, use `node cli.js build examples/energy.noa energy.elf` or `node cli.js build examples/energy.noa energy --target linux-x64`. The two targets are `windows-x64` and `linux-x64`. The output extension selects the target unless you provide an explicit flag. The builder creates new files only. `run` interprets the program locally and reports the simulated console output as JSON. It never launches a downloaded executable.
 
 The [single-file playground](NOA.html) includes **Agents IA** for repair and comparison, **Programmes** for structured applications and **Graphes** for numeric DAGs. In Programmes, arguments are for preview only. Supply arguments to the exported program from a terminal.
+
+## Integer functions for agents
+
+A leading `#` supplies the three signed integer parameters `a`, `b` and `c` from the command line. Missing arguments default to zero. Write just the function body, without braces. When embedding a generated body in an existing compact function, put `#` immediately after its opening brace. The following three sources are equivalent.
+
+```text
+#sum(D,d*d)
+```
+
+```text
+@fn f(a,b,c){#sum(D,d*d)}f(arg(0),arg(1),arg(2))
+```
+
+```text
+@fn f(a,b,c){sum(d,digits(a),d*d)}f(arg(0),arg(1),arg(2))
+```
+
+A bare final expression in a `#` body returns its value even with a trailing semicolon. In `@` mode alone a trailing semicolon still discards that expression. Use explicit returns inside nested blocks. All the ordinary compact statements, type checks, file policies and execution limits apply.
+
+| Form | Expansion or effect |
+| --- | --- |
+| `#abs`, `#sign`, `#isqrt`, `#fact`, `#fib`, `#bitlen`, `#popcount`, `#reverse` | Call the named function with `a` |
+| `#gcd`, `#lcm`, `#comb`, `#pow`, `#ceildiv`, `#min`, `#max` | Call it with `a,b` |
+| `#clamp` | Call `clamp(a,b,c)` |
+| `#sum(i*i)` | Sum squares from 1 to `a` inclusive |
+| `#prod(b,i+1)` | Product over `i` from 1 to `b` inclusive |
+| `#count(i%2==0)` | Number of even integers from 1 to `a` |
+| `#sum(D)` | Sum the digits of `a` |
+| `#count(D,d==0)` | Count decimal zeros in `a` |
+| `#fib(a,b,c)` | Fibonacci recurrence with initial values `b` and `c` |
+
+An explicitly declared local shadows the corresponding bare name. `#fib:=7;fib+fib(a)` adds seven to the Fibonacci number. `D` is shorthand for `digits(a)`. The mapped form `sum(D,expr)` and its `prod`, `min`, `max` and `count` equivalents bind `d`. Zero contributes one digit. The one-argument form `count(D)` includes zeros.
+
+The short integer reductions `sum(E)`, `prod(E)` and `count(E)` bind `i` from 1 through `a` inclusive. With two arguments the first gives the inclusive upper bound instead. Nonpositive bounds give an empty range. The compiler evaluates the bound once, before introducing the local `i`. This also works inside ordinary functions that define the required names. Four-argument reductions keep their exclusive upper bound. The three-argument `fib(n,x,y)` accepts n ≥ 0 and uses fast doubling with the same i64 wraparound as `fib(n)`.
+
+Run `node cli.js pack examples/digits.noac` to minimize UTF-8 bytes, or append `--tokens` to try the optional o200k_base tokenizer. See the [agent protocol](PROTOCOL.md) for tokenizer selection and safe embedding.
 
 ## Compact syntax for agents
 
@@ -206,4 +242,4 @@ The prototype supports 128 functions, up to 128 scalar locals and 192 cells per 
 | 78 | NUMBER | Invalid decimal data |
 | 81 | DOMAIN | Invalid input to an integer helper or reduction |
 
-A deliberate return from main can use these statuses too. The interpreter reports errors separately. Run `node test-v7.js`, `node test-v6.js`, `node test-v5.js` and `node test-exe.js` on Windows or Linux x64 for differential tests against the interpreter. Add `--static` for emission checks only. Run `node benchmark-exe.js` on Windows to measure the two compilation modes.
+A deliberate return from main can use these statuses too. The interpreter reports errors separately. Run `node test-v8.js`, `node test-v7.js`, `node test-v6.js`, `node test-v5.js` and `node test-exe.js` on Windows or Linux x64 for differential tests against the interpreter. Add `--static` for emission checks only. Run `node benchmark-exe.js` on Windows to measure the two compilation modes.

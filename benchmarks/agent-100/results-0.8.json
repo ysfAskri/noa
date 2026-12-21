@@ -1,0 +1,550 @@
+{
+  "model": "claude-opus-5-5",
+  "effort": "low",
+  "max_output_tokens": 2200,
+  "fixture_sha256_windows_crlf": "ca56ebb344a41215cdcaa1e3078f46706244709fb9a913bc32a8d3d06655b84d",
+  "usd_per_million": {
+    "input": 4,
+    "output": 20
+  },
+  "trials": {
+    "A": {
+      "guide": "standard",
+      "summary": {
+        "count": 100,
+        "paired": 100,
+        "runs": 3,
+        "cpu": "Intel(R) Core(TM) Ultra 9 185H",
+        "python_version": "3.13.18",
+        "noa": {
+          "pass": 100,
+          "code": 927,
+          "input_tokens": 5159,
+          "output_tokens": 3808,
+          "seconds": 37.0423,
+          "usd": 0.096796,
+          "tokens": 8967,
+          "cost_per_success": 0.0009679599999999999,
+          "tests": 600,
+          "hot_ns": 22.105341666666668,
+          "hot_ns_mean": 29.365937166666665,
+          "cold_ns": 832940.75,
+          "cold_ns_mean": 932078.795
+        },
+        "python": {
+          "pass": 100,
+          "code": 1611,
+          "input_tokens": 6048,
+          "output_tokens": 2875,
+          "seconds": 27.3608,
+          "usd": 0.081692,
+          "tokens": 8923,
+          "cost_per_success": 0.0008169200000000001,
+          "tests": 600,
+          "hot_ns": 184.95194166666667,
+          "hot_ns_mean": 303.552146,
+          "cold_ns": 31347024.75,
+          "cold_ns_mean": 31565066.53
+        },
+        "hot_ns_paired_speedup": 11.91971308653737,
+        "hot_ns_wins": 100,
+        "hot_ns_quartiles": [
+          7.259176646574751,
+          11.91971308653737,
+          15.885771157195464
+        ],
+        "cold_ns_paired_speedup": 37.08402531354015,
+        "cold_ns_wins": 100,
+        "cold_ns_quartiles": [
+          26.7475555805922,
+          37.08402531354015,
+          46.847376177200935
+        ],
+        "code_diff": -42.458,
+        "tokens_diff": 0.493,
+        "input_tokens_diff": -14.699,
+        "output_tokens_diff": 32.452,
+        "usd_diff": 18.489,
+        "seconds_diff": 35.385,
+        "cost_per_success_diff": 18.489
+      },
+      "batches": [
+        {
+          "group": 1,
+          "lang": "noa",
+          "seconds": 1.3078,
+          "usd": 0.003208,
+          "input_tokens": 407,
+          "output_tokens": 79,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 1,
+          "lang": "python",
+          "seconds": 1.1727,
+          "usd": 0.00378,
+          "input_tokens": 515,
+          "output_tokens": 86,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 2,
+          "lang": "noa",
+          "seconds": 1.7233,
+          "usd": 0.004812,
+          "input_tokens": 443,
+          "output_tokens": 152,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 2,
+          "lang": "python",
+          "seconds": 1.9517,
+          "usd": 0.004964,
+          "input_tokens": 551,
+          "output_tokens": 138,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 3,
+          "lang": "noa",
+          "seconds": 3.3491,
+          "usd": 0.009656,
+          "input_tokens": 509,
+          "output_tokens": 381,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 3,
+          "lang": "python",
+          "seconds": 1.6728,
+          "usd": 0.005356,
+          "input_tokens": 619,
+          "output_tokens": 144,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 4,
+          "lang": "noa",
+          "seconds": 2.061,
+          "usd": 0.00588,
+          "input_tokens": 515,
+          "output_tokens": 191,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 4,
+          "lang": "python",
+          "seconds": 1.8434,
+          "usd": 0.005972,
+          "input_tokens": 628,
+          "output_tokens": 173,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 5,
+          "lang": "noa",
+          "seconds": 6.5533,
+          "usd": 0.015408,
+          "input_tokens": 517,
+          "output_tokens": 667,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 5,
+          "lang": "python",
+          "seconds": 2.1289,
+          "usd": 0.0064,
+          "input_tokens": 630,
+          "output_tokens": 194,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 6,
+          "lang": "noa",
+          "seconds": 1.2808,
+          "usd": 0.003788,
+          "input_tokens": 517,
+          "output_tokens": 86,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 6,
+          "lang": "python",
+          "seconds": 3.1627,
+          "usd": 0.009756,
+          "input_tokens": 594,
+          "output_tokens": 369,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 7,
+          "lang": "noa",
+          "seconds": 3.0027,
+          "usd": 0.009136,
+          "input_tokens": 614,
+          "output_tokens": 334,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 7,
+          "lang": "python",
+          "seconds": 2.2355,
+          "usd": 0.00752,
+          "input_tokens": 690,
+          "output_tokens": 238,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 8,
+          "lang": "noa",
+          "seconds": 4.3727,
+          "usd": 0.01136,
+          "input_tokens": 495,
+          "output_tokens": 469,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 8,
+          "lang": "python",
+          "seconds": 2.5482,
+          "usd": 0.007604,
+          "input_tokens": 566,
+          "output_tokens": 267,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 9,
+          "lang": "noa",
+          "seconds": 5.6161,
+          "usd": 0.014032,
+          "input_tokens": 538,
+          "output_tokens": 594,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 9,
+          "lang": "python",
+          "seconds": 7.5861,
+          "usd": 0.021152,
+          "input_tokens": 593,
+          "output_tokens": 939,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 10,
+          "lang": "noa",
+          "seconds": 7.7755,
+          "usd": 0.019516,
+          "input_tokens": 604,
+          "output_tokens": 855,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 10,
+          "lang": "python",
+          "seconds": 3.0588,
+          "usd": 0.009188,
+          "input_tokens": 662,
+          "output_tokens": 327,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        }
+      ],
+      "repacked": {
+        "before": 927,
+        "after": 809,
+        "changed": 55,
+        "returns": 30
+      }
+    },
+    "B": {
+      "guide": "terse",
+      "summary": {
+        "count": 100,
+        "paired": 100,
+        "runs": 3,
+        "cpu": "Intel(R) Core(TM) Ultra 9 185H",
+        "python_version": "3.13.18",
+        "noa": {
+          "pass": 100,
+          "code": 839,
+          "input_tokens": 5083,
+          "output_tokens": 3269,
+          "seconds": 33.217,
+          "usd": 0.085712,
+          "tokens": 8352,
+          "cost_per_success": 0.00085712,
+          "tests": 600,
+          "hot_ns": 20.37235,
+          "hot_ns_mean": 25.896927166666668,
+          "cold_ns": 770814.0,
+          "cold_ns_mean": 883451.11
+        },
+        "python": {
+          "pass": 100,
+          "code": 1613,
+          "input_tokens": 6048,
+          "output_tokens": 3012,
+          "seconds": 27.9514,
+          "usd": 0.084432,
+          "tokens": 9060,
+          "cost_per_success": 0.00084432,
+          "tests": 600,
+          "hot_ns": 194.06582500000002,
+          "hot_ns_mean": 310.1112845,
+          "cold_ns": 31111835.75,
+          "cold_ns_mean": 31173849.525
+        },
+        "hot_ns_paired_speedup": 12.955230621376934,
+        "hot_ns_wins": 100,
+        "hot_ns_quartiles": [
+          8.52392060800346,
+          12.955230621376934,
+          16.10411357468456
+        ],
+        "cold_ns_paired_speedup": 38.77111316081454,
+        "cold_ns_wins": 100,
+        "cold_ns_quartiles": [
+          29.231595452697455,
+          38.77111316081454,
+          47.88608017186263
+        ],
+        "code_diff": -47.985,
+        "tokens_diff": -7.815,
+        "input_tokens_diff": -15.956,
+        "output_tokens_diff": 8.533,
+        "usd_diff": 1.516,
+        "seconds_diff": 18.838,
+        "cost_per_success_diff": 1.516
+      },
+      "batches": [
+        {
+          "group": 1,
+          "lang": "noa",
+          "seconds": 1.3665,
+          "usd": 0.003172,
+          "input_tokens": 398,
+          "output_tokens": 79,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 1,
+          "lang": "python",
+          "seconds": 1.1235,
+          "usd": 0.00378,
+          "input_tokens": 515,
+          "output_tokens": 86,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 2,
+          "lang": "noa",
+          "seconds": 1.6778,
+          "usd": 0.004616,
+          "input_tokens": 434,
+          "output_tokens": 144,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 2,
+          "lang": "python",
+          "seconds": 1.5476,
+          "usd": 0.004964,
+          "input_tokens": 551,
+          "output_tokens": 138,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 3,
+          "lang": "noa",
+          "seconds": 1.8277,
+          "usd": 0.00456,
+          "input_tokens": 500,
+          "output_tokens": 128,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 3,
+          "lang": "python",
+          "seconds": 1.6168,
+          "usd": 0.005316,
+          "input_tokens": 619,
+          "output_tokens": 142,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 4,
+          "lang": "noa",
+          "seconds": 5.1399,
+          "usd": 0.013624,
+          "input_tokens": 506,
+          "output_tokens": 580,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 4,
+          "lang": "python",
+          "seconds": 1.8438,
+          "usd": 0.005972,
+          "input_tokens": 628,
+          "output_tokens": 173,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 5,
+          "lang": "noa",
+          "seconds": 2.5061,
+          "usd": 0.00632,
+          "input_tokens": 520,
+          "output_tokens": 212,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 5,
+          "lang": "python",
+          "seconds": 2.1762,
+          "usd": 0.00688,
+          "input_tokens": 630,
+          "output_tokens": 218,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 6,
+          "lang": "noa",
+          "seconds": 1.883,
+          "usd": 0.003404,
+          "input_tokens": 506,
+          "output_tokens": 69,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 6,
+          "lang": "python",
+          "seconds": 3.2576,
+          "usd": 0.009676,
+          "input_tokens": 594,
+          "output_tokens": 365,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 7,
+          "lang": "noa",
+          "seconds": 2.9698,
+          "usd": 0.009176,
+          "input_tokens": 609,
+          "output_tokens": 337,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 7,
+          "lang": "python",
+          "seconds": 2.523,
+          "usd": 0.00752,
+          "input_tokens": 690,
+          "output_tokens": 238,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 8,
+          "lang": "noa",
+          "seconds": 4.9976,
+          "usd": 0.0132,
+          "input_tokens": 490,
+          "output_tokens": 562,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 8,
+          "lang": "python",
+          "seconds": 2.5078,
+          "usd": 0.007844,
+          "input_tokens": 566,
+          "output_tokens": 279,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 9,
+          "lang": "noa",
+          "seconds": 5.8964,
+          "usd": 0.014928,
+          "input_tokens": 527,
+          "output_tokens": 641,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 9,
+          "lang": "python",
+          "seconds": 8.3668,
+          "usd": 0.023292,
+          "input_tokens": 593,
+          "output_tokens": 1046,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 10,
+          "lang": "noa",
+          "seconds": 4.9522,
+          "usd": 0.012712,
+          "input_tokens": 593,
+          "output_tokens": 517,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        {
+          "group": 10,
+          "lang": "python",
+          "seconds": 2.9883,
+          "usd": 0.009188,
+          "input_tokens": 662,
+          "output_tokens": 327,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        }
+      ],
+      "repacked": {
+        "before": 839,
+        "after": 794,
+        "changed": 17,
+        "returns": 0
+      }
+    }
+  }
+}

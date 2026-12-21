@@ -1,5 +1,38 @@
 # NØA measurements
 
+## 0.8 · Claude Opus 5.5 on 100 integer problems
+
+With the direct prompt (B), **NØA used 708 fewer API tokens and cost USD 0.001280 more than Python**. With the standard prompt (A), NØA used 44 more API tokens. Both languages passed all 600 examples on both attempts. Across both trials, NØA saved 3.69% of API tokens (17,319 versus 17,983) and cost 9.86% more (USD 0.182508 versus 0.166124). The combined estimate was USD 0.348632.
+
+| Measure | A · NØA | A · Python | B · NØA | B · Python |
+| --- | ---: | ---: | ---: | ---: |
+| Input tokens | 5,159 | 6,048 | 5,083 | 6,048 |
+| Output tokens | 3,808 | 2,875 | 3,269 | 3,012 |
+| Total API tokens | 8,967 | 8,923 | 8,352 | 9,060 |
+| Raw bodies only, o200k_base | 927 | 1,611 | 839 | 1,613 |
+| Estimated cost, USD | 0.096796 | 0.081692 | 0.085712 | 0.084432 |
+| Cumulative API time, seconds | 37.04 | 27.36 | 33.22 | 27.95 |
+| First-pass solutions | 100/100 | 100/100 | 100/100 | 100/100 |
+| Correct examples | 600/600 | 600/600 | 600/600 | 600/600 |
+| Warm execution, ns | 22.11 | 184.95 | 20.37 | 194.07 |
+| Cold execution, ms | 0.83 | 31.35 | 0.77 | 31.11 |
+
+[Task generator and oracles](benchmarks/agent-100/suite.py) · [Aggregates and 40 usage records](benchmarks/agent-100/results-0.8.json) · [Syntax guides](stdlib.js)
+
+### What the agent wrote
+
+We used the same 100 statements and 600 test cases as 0.7. The host supplied the three-parameter wrapper for each body in both languages. In NØA, `#` activates implicit inputs and digit reductions. Both guides selected hints from the statements. A used `node cli.js guide task.txt`. We inspected A and then used `node cli.js guide task.txt --terse` in B. This explicitly asks the model to omit `return` and use shorter forms. It emitted `return` in 30 bodies in A and zero in B. Python prompts stayed identical.
+
+As a separate local experiment, we passed each saved NØA body through `pack` with an o200k_base scorer. A fell from 927 to 809 tokens and B from 839 to 794. The scorer excludes the host-supplied prefix. Each candidate preserved all six VM results and the exact optimized PE32+ and ELF64 images. These potential savings apply to a future reuse of that code. All scores, API costs and execution times above are for the raw replies.
+
+### Measurement notes
+
+- The model was `claude-opus-5-5` with low effort and a 2,200-token output cap. Each trial involved one request per language per group of ten tasks. The first language alternated by group. The model received no tests, feedback, or second attempts on individual tasks. Every body had to pass all six examples. No automatic repair was required.
+- The API reported 965 fewer input tokens and 257 more output tokens for NØA in B. At [the standard rates](https://platform.claude.com/docs/en/models/opus-5-5/overview) of USD 4 per million input tokens and USD 20 per million output tokens, the input saving was USD 0.003860 and the extra output cost USD 0.005140. No cache tokens were reported. Code counts use a different tokenizer from API billing.
+- Each trial ran three times inside offline Linux x86-64 containers on one logical CPU of an Intel Core Ultra 9 185H. Direct O2 ELF64 and CPython 3.13.18 (`-I -S`) used the same inputs. Warm timing includes loop, function call and result comparison. We averaged six per-input medians over seven adaptive samples each. Cold timing takes the median of six process launches including argument parsing and output. Compilation is excluded.
+- Per-task medians across the three passes were aggregated over 100 tasks. The medians of individual Python/NØA time ratios were 11.92× warm and 37.08× cold for A, 12.96× warm and 38.77× cold for B. Process startup and timing overhead matter at this scale. Compare languages within a trial since host load varies.
+- This is a known integer suite that informed language development. Python could use selected built-ins and comprehensions without imports. NØA offers built-in math and reductions. These choices, changing model outputs and prompt lengths all influence the results. NØA used fewer API tokens in five of ten batches in A and six of ten in B. This is exploratory evidence on a narrow workload.
+
 ## 0.7 · Claude Opus 5.5 on 100 integer problems
 
 One model generated both languages in each trial. **The shorter NØA guide saved 210 API tokens across 100 problems in trial B.** The full guide in A used 75 extra tokens. Output tokens cost five times as much as input tokens at the rates used here, so both trials cost more for NØA. Combined, the difference was 135 fewer tokens for NØA out of 17,909 for Python (0.75%). Two trials on one known suite cannot establish a general advantage.

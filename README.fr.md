@@ -1,23 +1,35 @@
 # NØA · Un langage de programmation pour les agents IA
 
-**NØA 0.7 permet à un agent de proposer plusieurs programmes courts, de corriger des erreurs à partir d’exemples et de sélectionner la solution valide la plus rapide sur les entrées fournies.**
+**NØA 0.8 permet à un agent de proposer plusieurs programmes courts, de corriger des erreurs à partir d’exemples et de sélectionner la solution valide la plus rapide sur les entrées fournies.**
 
 [Atelier hors ligne](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Requête de sélection](examples/select.json) · [Protocole](PROTOCOL.md) · [Guide du langage](LANGUAGE.md) · [Mesures](BENCHMARKS.md)
 
-## Envoyer à l’agent une fiche adaptée au problème
+## Générer uniquement le calcul
 
-La commande `guide` choisit les rappels de syntaxe utiles à partir de l’énoncé. En mode compact, la dernière expression renvoie le résultat. Le compilateur transforme les réductions en boucles et émet directement le code machine.
+```text
+#sum(D,d*d)
+```
+
+Pour `123`, le résultat est `14`. L’hôte peut ajouter lui-même le préfixe `#`. Les arguments entiers s’appellent `a`, `b` et `c`. La lettre `D` désigne les chiffres décimaux de `a`. Le compilateur produit une boucle native sans créer de tableau intermédiaire.
+
+| Programme | Calcul | Exemple |
+| --- | --- | --- |
+| `#gcd` | PGCD de a et b | 84, 30 → 6 |
+| `#sum(i*i)` | Somme des carrés de 1 à a inclus | 5 → 55 |
+| `#count(D,d==0)` | Nombre de zéros décimaux | 1020 → 2 |
+| `#fib(a,2,1)` | Récurrence de Fibonacci avec deux valeurs initiales | 0 → 2 |
 
 ```js
 const noa = require("./noa");
 const task = "Somme des carrés des chiffres d’un entier positif";
-const { guide } = noa.request({ action: "guide", task });
-// Envoyez guide avec l’énoncé, puis testez la proposition de l’agent.
-const program = "@sum(d,digits(arg(0)),d*d)";
+const { guide } = noa.request({ action: "guide", task, terse: true });
+// Fournir au modèle la tâche, les noms des paramètres et la fiche.
+const program = "#" + "sum(D,d*d)";
 console.log(noa.request({ action: "run", program, args: [123] }).value); // "14"
+console.log(noa.request({ action: "pack", program: "@gcd(arg(0),arg(1))" }).program); // "#gcd"
 ```
 
-**Combien de tokens gagne-t-on face à Python ?** Sur les mêmes 100 problèmes de calcul entier avec Claude Opus 5.5, la fiche courte donne **8 690 tokens API en NØA contre 8 900 en Python**. Avec la fiche complète, NØA en utilise 75 de plus que Python. Le coût estimé de NØA reste supérieur dans les deux essais car le modèle consomme davantage de tokens en sortie. Les 200 programmes NØA compilent. À chaque essai, NØA réussit 99 problèmes sur 100 au premier passage et Python 100. [Consulter les deux essais et les temps d’exécution](BENCHMARKS.md).
+**Combien de tokens gagne-t-on face à Python ?** Avec la consigne directe, Claude Opus 5.5 a utilisé **8 352 tokens API pour NØA contre 9 060 pour Python** sur 100 problèmes de calcul entier. Avec la première fiche, NØA en consommait 44 de plus. Les deux langages ont réussi les 100 problèmes dans chaque essai. Au total, NØA a utilisé 3,69 % de tokens API en moins et coûté 9,86 % de plus à cause des tokens de sortie. [Comparer les deux essais et leurs temps d’exécution](BENCHMARKS.md).
 
 ## Commencer par une compétition entre trois programmes
 
@@ -135,6 +147,7 @@ node test-exe.js
 node test-v5.js
 node test-v6.js
 node test-v7.js
+node test-v8.js
 node test-x64.js
 node benchmark-x64.js
 node benchmark.js

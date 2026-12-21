@@ -1,7 +1,7 @@
 "use strict";
 // Bounded, deterministic edits to the public syntax tree. The search never
 // reads a desired value to construct a patch, or edits a path or test case.
-function NOAAgents({lang,compact,verify,fail,record,exe}) {
+function NOAAgents({lang,compact,pack,verify,fail,record,exe}) {
   const groups=[["add","sub","mul","div","mod"],["eq","ne","lt","le","gt","ge"],["and","or"]];
   const bin=groups.flat();
   function near(a,b) {
@@ -162,7 +162,10 @@ function NOAAgents({lang,compact,verify,fail,record,exe}) {
     const failed=holdout && failedCase(verify(tree,holdout,allowFiles),holdout);
     if(failed) return failure("HOLDOUT",{failed});
     let output=tree;
-    try {output=compact(tree).program;} catch { /* JSON-only identifiers remain representable in the tree. */ }
+    try {
+      const kernel=typeof source==="string" && source.trimStart().startsWith("#");
+      output=(kernel?pack:compact)(tree).program;
+    } catch { /* JSON-only identifiers remain representable in the tree. */ }
     return {pass:true,program:output,changed:!!edits.length,attempts,edits,initial,
       checked:cases.length,heldOut:holdout?.length??0,effects:trial.result.effects};
   }

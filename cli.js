@@ -19,7 +19,8 @@ function main(args) {
     }
     const [action,file,extra,variant="auto"] = args;
     if (action === "describe") return noa.request({action});
-    if (action === "guide") return noa.request({action,task:file===undefined?undefined:text(file)});
+    if (action === "guide") return noa.request({action,terse:args.includes("--terse"),
+      task:file===undefined||file==="--terse"?undefined:text(file)});
     if (action==="select" || (action==="repair" && !extra)) {
       const job={...read(file),action};
       if(target) job.targets=[target];
@@ -31,6 +32,12 @@ function main(args) {
     if (action === "synthesize")
       return noa.request({action,cases:read(file),maxDepth:extra === undefined ? undefined : Number(extra)});
     const message = {action,program:/\.(noa|noac)$/i.test(file) ? text(file) : read(file)};
+    if(action==="pack" && extra==="--tokens") {
+      let encode;
+      try { ({encode}=require("gpt-tokenizer/encoding/o200k_base")); }
+      catch {return {ok:false,error:{code:"TOKENIZER",message:"Install gpt-tokenizer@3.4.0 to use --tokens"}};}
+      return {ok:true,...require("./compact").pack(message.program,s=>encode(s).length),encoding:"o200k_base"};
+    }
     if (action==="run-files") {
       const host={
         read(path){if(fs.statSync(path).size>1048576) throw Error("File too large");return fs.readFileSync(path);},

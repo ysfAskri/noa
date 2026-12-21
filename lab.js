@@ -91,13 +91,32 @@
   $("labOpen").onclick=()=>document.dispatchEvent(new CustomEvent("noa-winner",
     {detail:{program:answer.program,args:(job.cases.at(-1)?.args??[]).join(" ")}}));
   $("labSave").onclick=()=>download(answer.program,"winner.noa","text/plain");
+  const snippets=[
+    ["@fn f(a,b,c){sum(d,digits(a),d*d)}f(arg(0),arg(1),arg(2))","123"],
+    ["@gcd(arg(0),arg(1))","84 30"],
+    ["@fn f(a,b,c){sum(i*i)}f(arg(0),arg(1),arg(2))","5"]
+  ];
+  function showPack() {
+    const r=NOA.request({action:"pack",program:$("packText").value});
+    $("packValue").textContent=r.ok?r.program:r.error.message;
+    $("packStats").textContent=r.ok?r.inputBytes+" → "+r.bytes+" octets UTF-8":"Source à corriger";
+    $("packOpen").disabled=!r.ok;
+  }
+  $("packOpen").onclick=()=>document.dispatchEvent(new CustomEvent("noa-winner",
+    {detail:{program:$("packValue").textContent,args:snippets[$("packExample").selectedIndex][1]}}));
+  $("packText").oninput=showPack;
+  $("packExample").onchange=()=>{
+    $("packText").value=snippets[$("packExample").selectedIndex][0];
+    showPack();
+  };
+  $("packExample").onchange();
   function showGuide() {
     const task=$("guideTask").value.trim();
-    const result=NOA.request({action:"guide",task:$("guideAll").checked||!task?undefined:task});
+    const result=NOA.request({action:"guide",terse:$("guideTerse").checked,task:$("guideAll").checked||!task?undefined:task});
     $("guideCode").textContent=result.ok?result.guide:result.error.message;
     $("guideSave").disabled=!result.ok;
   }
-  $("guideTask").oninput=$("guideAll").onchange=showGuide;
+  $("guideTask").oninput=$("guideAll").onchange=$("guideTerse").onchange=showGuide;
   $("guideSave").onclick=()=>download($("guideCode").textContent,"guide-noa.txt","text/plain");
   showGuide();
   reset();

@@ -1,12 +1,12 @@
 "use strict";
-// NØA 0.7 — no host code evaluation, no global registry of user operations.
+// NØA 0.8 — no host code evaluation, no global registry of user operations.
 const NOA = (() => {
   const wasm = typeof module !== "undefined" ? require("./wasm") : NOAWasm;
   const native = typeof module !== "undefined" ? require("./native") : NOANative;
   const x64 = typeof module !== "undefined" ? require("./x64") : NOAX64;
   const lang = typeof module !== "undefined" ? require("./program") : NOAProgram;
   const exe = typeof module !== "undefined" ? require("./exe") : NOAExe;
-  const {compact} = typeof module !== "undefined" ? require("./compact") : NOACompact;
+  const {compact,pack} = typeof module !== "undefined" ? require("./compact") : NOACompact;
   const agents = typeof module !== "undefined" ? require("./agents") : NOAAgents;
   const structured = p => typeof p==="string" || (p && Object.hasOwn(p,"functions"));
   const limits = Object.freeze({nodes:64, list:4096, definitions:32, params:8, steps:512});
@@ -44,11 +44,11 @@ const NOA = (() => {
 
   function describe() {
     return {
-      version:"0.7", limits,
+      version:"0.8", limits,
       requests:{
-        describe:[], guide:["task?"], check:["program","allowFiles?"], run:["program","backend?","args?","files?"], trace:["program"],
+        describe:[], guide:["task?","terse?"], check:["program","allowFiles?"], run:["program","backend?","args?","files?"], trace:["program"],
         parse:["program"], emitExe:["program","optimize?","target?"],
-        compact:["program"],repair:["program","cases","holdout?","allowFiles?","maxAttempts?"],
+        compact:["program"],pack:["program"],repair:["program","cases","holdout?","allowFiles?","maxAttempts?"],
         select:["candidates","cases","holdout?","repair?","allowFiles?","maxAttempts?","targets?"],
         compile:["program","cases","targets?","optimize?","allowFiles?"],
         patch:["program","edits"], factor:["program","name?"], verify:["program","cases"],
@@ -65,6 +65,7 @@ const NOA = (() => {
       executable:"emitExe accepts .noa text or {functions:{main:{params:[],body:[]}}}. Default windows-x64, optimized.",
       structured:{
         guide:lang.guide,math:[...lang.math],reductions:["sum","prod","min","max","count"],
+        kernel:{prefix:"#",params:["a","b","c"],example:"#sum(D,d*d)",range:"sum(expr) uses i=1..a inclusive",digits:"D=digits(a)"},
         compact:{prefix:"@",example:"@n:=arg(0);s:=0;for i:1..n+1{s+=i}^s",
           rules:["implicit main","helpers first","x:=value declares","x+=y updates","^value returns","bare final expression returns","semicolon allowed after blocks"]},
         repair:{maxAttempts:96,defaultAttempts:48,example:{action:"repair",program:"@x:=arg(0);^x+x",
@@ -540,15 +541,17 @@ const NOA = (() => {
     const checks=verifyProgram(program,cases,allowFiles);
     return {...checks,artifacts:checks.pass?targets.map(t=>exe.compile(program,optimize,t)):[]};
   }
-  const {repair,select}=agents({lang,compact,verify:verifyProgram,fail,record,exe});
+  const {repair,select}=agents({lang,compact,pack,verify:verifyProgram,fail,record,exe});
   function request(message) {
     try {
       const {action,program,edits,name,cases} = message ?? {};
       switch (action) {
         case "describe": return {ok:true,...describe()};
-        case "guide": return {ok:true,guide:message.task===undefined?lang.guide:lang.brief(message.task)};
+        case "guide": return {ok:true,guide:lang.brief(message.task===undefined?"full":message.task,
+          message.task===undefined,message.terse===true)};
         case "parse": return {ok:true,program:lang.parse(program)};
         case "compact": return {ok:true,...compact(program)};
+        case "pack": return {ok:true,...pack(program)};
         case "repair": return {ok:true,...repair(message)};
         case "select": return {ok:true,...select(message)};
         case "compile": return {ok:true,...checkedBuild(message)};

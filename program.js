@@ -30,7 +30,7 @@ const NOAProgram = (() => {
     }
     function take(s) { if (peek()===s) { pos++; return true; } return false; }
     function expect(s) { if (!take(s)) syntax("Attendu : "+s,s); }
-    const compact=take("@");
+    const kernel=take("#"),compact=kernel || take("@");
     function name() {
       if (!valid(peek())) syntax("Identifiant attendu");
       return tokens[pos++].value;
@@ -74,8 +74,9 @@ const NOAProgram = (() => {
       }
       return x;
     }
-    function block(implicit=false,tail=false) {
+    function block(implicit=false,tail=false,dense=false) {
       const rows=[]; if(!implicit) expect("{");
+      if(compact && tail && !implicit && take("#")) dense=true;
       while (implicit ? pos<tokens.length : !take("}")) {
         if(peek()===undefined) syntax("Bloc non fermé","}");
         if (take("if")) {
@@ -125,7 +126,11 @@ const NOAProgram = (() => {
             const value=expr();
             if(Array.isArray(value) && value[0]==="at" && take("="))
               rows.push(["put",value[1],value[2],expr()]);
-            else rows.push([compact && tail && (peek()==="}" || peek()===undefined)?"return":"do",value]);
+            else {
+              const end=implicit?undefined:"}";
+              const last=peek()===end || (dense && peek()===";" && tokens[pos+1]?.value===end);
+              rows.push([compact && tail && last?"return":"do",value]);
+            }
           }
           if(!(compact && (peek()==="}" || peek()===undefined))) expect(";");
           continue;
@@ -133,9 +138,15 @@ const NOAProgram = (() => {
         // A single trailing separator after a complete block is optional.
         take(";");
       }
-      return rows;
+      if(dense && !rows.length) syntax("Corps de fonction attendu");
+      return dense?std.expand(rows):rows;
     }
     const functions=Object.create(null);
+    if(kernel) {
+      functions.f={params:["a","b","c"],returns:"i64",body:block(true,true,true)};
+      functions.main={params:[],returns:"i64",body:[["return",["call","f",...[0,1,2].map(n=>["arg",["int",String(n)]])]]]};
+      return {functions};
+    }
     while (pos<tokens.length && (!compact || peek()==="fn")) {
       expect("fn"); const id=name();
       if (Object.hasOwn(functions,id)) syntax("Fonction répétée : "+id);
@@ -244,7 +255,8 @@ const NOAProgram = (() => {
       // digit source, base and each mapped value are evaluated exactly once.
       function fold(kind,args,sub) {
         const literal=args.length===1 && digits(args[0]);
-        const source=literal?args[0]:digits(args[1])?args[1]:null;
+        const source=literal?args[0]:args.length===3 && digits(args[1])?args[1]:null;
+        const inclusive=!source && args.length<=2;
         const slot=()=>{
           if(fn.locals.length>=128) bad("Trop de variables dans la réduction");
           return fn.locals.push(64)-1;
@@ -259,11 +271,13 @@ const NOAProgram = (() => {
           n=slot();base=slot();
           body.push(set(n,integer(sub(source[2]))),set(base,source.length===4?integer(sub(source[3])):10n),
             ["if",["or",["lt",get(n),0n],["lt",get(base),2n]],[["do",["domain"]]],[]]);
+        } else if(inclusive) {
+          lo=0n;hi=integer(sub(args.length===1?"a":args[0]));
         } else {
           lo=integer(sub(args[1]));hi=integer(sub(args[2]));
         }
         scopes.push(new Map());
-        const i=literal?slot():declare(args[0]);
+        const i=literal?slot():declare(inclusive?"i":args[0]);
         const mapped=literal?(kind==="count"?1n:get(i)):integer(sub(args.at(-1)));
         scopes.pop();
         const step=[set(item,mapped)];
@@ -276,11 +290,18 @@ const NOAProgram = (() => {
         if(source) {
           body.push(["while",1n,[set(i,["mod",get(n),get(base)]),...step,set(n,["div",get(n),get(base)]),
             ["if",["eq",get(n),0n],[["break"]],[]]]]);
+        } else if(inclusive) {
+          // Iterate 0..n-1 internally so n = INT64_MAX never overflows at n+1.
+          const index=slot();
+          body.push(["for",index,slot(),lo,hi,[set(i,["add",get(index),1n]),...step]]);
         } else body.push(["for",i,slot(),lo,hi,step]);
         if(extrema) body.push(["if",["not",get(seen)],[["do",["domain"]]],[]]);
         return ["fold",body,acc];
       }
       function intrinsic(name,args,sub) {
+        if(["sum","prod","count"].includes(name) && (args.length===1 || args.length===2))
+          return fold(name,args,sub);
+        if(name==="fib" && args.length===3) name="fibseed";
         if(["sum","prod","min","max","count"].includes(name) &&
             ((args.length===1 && digits(args[0])) || (args.length===3 && digits(args[1])) ||
             (args.length===4 && typeof args[0]==="string" && (!["min","max"].includes(name) || !scopes.some(s=>s.has(args[0]))))))

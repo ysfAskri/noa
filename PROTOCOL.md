@@ -1,4 +1,4 @@
-# NØA 0.7 · Agent protocol
+# NØA 0.8 · Agent protocol
 
 Call `require("./noa").request(message)` or send one UTF-8 JSON object to `node cli.js` on stdin. The CLI writes one JSON response. Each structured request is independent. Pass the returned program into the next request.
 
@@ -15,8 +15,9 @@ Send source text or an object containing `functions`. Start with `{"action":"des
 | Action | Required fields | Optional fields | Successful result besides `ok` |
 | --- | --- | --- | --- |
 | describe | — | — | version, requests, structured, graph instructions and examples |
-| guide | — | task (text) | guide (a short syntax reference for the model) |
+| guide | — | task (text), terse (boolean) | guide (a short syntax reference for the model) |
 | parse | program (source text) | — | program in JSON form |
+| pack | program | — | program, inputBytes, bytes, inputCost, cost, unit |
 | compact | program | — | program in @ form, bytes, inputBytes |
 | repair | program, cases | holdout, maxAttempts, allowFiles | pass, changed, attempts, edits and program on success |
 | select | candidates, cases | repair, holdout, maxAttempts, allowFiles, targets | pass, engine, winner, program, ranking, rejected, artifacts |
@@ -29,12 +30,28 @@ Send source text or an object containing `functions`. Start with `{"action":"des
 ## Choose the agent's syntax reference
 
 ```json
-{"action":"guide","task":"Count how many digits of a are zero."}
+{"action":"guide","task":"Count how many digits of a are zero.","terse":true}
 ```
 
 Pass the returned `guide` string with the original task. The operation matches English and French keywords locally. It only selects hints and never reads tests. A valid `task` contains non-whitespace text and at most 65,536 UTF-16 code units. The hints may omit useful operations. Omit `task` to receive the full integer reference, also available in `describe().structured.guide`. The CLI accepts `node cli.js guide` or `node cli.js guide task.txt`. This operation never calls a model.
 
-For an integer body generated in the context of `f(a,b,c)`, wrap it as `@fn f(a,b,c){BODY}f(arg(0),arg(1),arg(2))`. Verify with a file policy and independent cases before running any native image. Use `expected.value` for full-width integers.
+Set `terse:true` or run `node cli.js guide task.txt --terse` to explicitly request a bare expression. These English hints refer to C-style operators. The model emits NØA. No C compiler is involved. Tell the model which of `a`, `b` and `c` hold its integer inputs. Prepend `#` to its returned body and verify it locally.
+
+```json
+{"action":"verify","program":"#count(D,d==0)","allowFiles":{},"cases":[{"args":[1020],"expected":{"value":"2"}},{"args":[0],"expected":{"value":"1"}}]}
+```
+
+Use `expected.value` for full-width integers. Verify with a file policy and independent cases before running any native image.
+
+### Minimize code carried into the next request
+
+```json
+{"action":"pack","program":"@gcd(arg(0),arg(1))"}
+```
+
+The result contains `program:"#gcd"`. The default scorer measures UTF-8 bytes and requires no package. `node cli.js pack examples/digits.noac --tokens` uses the optional `gpt-tokenizer@3.4.0` package with `o200k_base`. Hosts can supply their own synchronous tokenizer as the second argument to `require("./compact").pack(program, text => encode(text).length)`. Token counts are specific to that tokenizer. A shorter representation can save space when reused. It does not change usage already billed.
+
+The candidate set contains the original text, its compact `@` spelling and eligible `#` forms. After lifting eligible argument expressions into the standard integer function, NØA checks the resolved program before accepting each shortcut. If a local shadows a shortcut, the check prevents a different binding from being selected. Use `compact` to expand a `#` program back to the explicit `@` function wrapper. A successful `repair` on a `#` input also tries to keep the result packed.
 
 ## Compact programs, repair and selection
 

@@ -93,7 +93,7 @@
     $("exitState").textContent="Code de sortie "+(target.value==="linux-x64"?r.exitCode&255:r.exitCode);
     const {effects}=NOA.request({action:"check",program});
     request={action:"compile",targets:[target.value],optimize:$("optimize").checked,
-      allowFiles:effects,program:json||program.trimStart().startsWith("@")?program:NOA.request({action:"parse",program}).program,
+      allowFiles:effects,program:json||/^[@#]/.test(program.trimStart())?program:NOA.request({action:"parse",program}).program,
       cases:[{args:params,files,expected:{stdout:r.stdout,exitCode:r.exitCode,files:r.files??{}}}]};
     $("saveRequest").disabled=false;
   }

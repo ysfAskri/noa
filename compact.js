@@ -3,6 +3,7 @@
 // normal frontend so there is only one type checker and execution model.
 const NOACompact=(()=>{
   const lang=typeof module!=="undefined"?require("./program"):NOAProgram;
+  const {arities}=typeof module!=="undefined"?require("./stdlib"):NOAStd;
   const ops={or:["||",1],and:["&&",2],bor:["|",2.25],band:["&",2.5],shl:["<<",4.5],shr:[">>",4.5],eq:["==",3],ne:["!=",3],lt:["<",4],le:["<=",4],
     gt:[">",4],ge:[">=",4],add:["+",5],sub:["-",5],mul:["*",6],div:["/",6],mod:["%",6]};
   function expr(x,prec=0) {
@@ -93,6 +94,68 @@ const NOACompact=(()=>{
     const bytes=s=>new TextEncoder().encode(s).length;
     return {program,bytes:bytes(program),inputBytes:bytes(typeof source==="string"?source:JSON.stringify(source))};
   }
-  return {compact};
+  // The host can supply a tokenizer. JSON callers use UTF-8 bytes and never
+  // execute a model-provided scoring function.
+  function pack(source,score) {
+    const bytes=s=>new TextEncoder().encode(s).length;
+    const cost=score||bytes;
+    const p=typeof source==="string"?lang.parse(source):source;
+    const original=lang.prepare(p,false), normal=compact(p);
+    const options=new Set([normal.program]);
+    if(typeof source==="string") options.add(source);
+    let target=original,body=p.functions.f?.body;
+    // Lift a single argument-only expression to the same three-argument frame
+    // as a # body. Reject captures and non-default fallback values.
+    const rows=p.functions.main.body;
+    if(Object.keys(p.functions).length===1 &&
+       rows.length===1 && rows[0][0]==="return") {
+      let ok=true;
+      function lift(x) {
+        if(!Array.isArray(x)) { if(typeof x==="string")ok=false; return x; }
+        const [op,name,...args]=x;
+        if(op==="arg") {
+          const index=Array.isArray(name)&&name[0]==="int"?Number(name[1]):name;
+          if(Number.isInteger(index) && index>=0 && index<3 && !args.length) return "abc"[index];
+          ok=false;
+        }
+        if(["int","float"].includes(op))return x;
+        if(op==="call")return [op,name,...args.map(lift)];
+        return [op,...x.slice(1).map(lift)];
+      }
+      const value=lift(rows[0][1]);
+      if(ok) {
+        const wrapper=lang.parse("#0");
+        body=wrapper.functions.f.body=[["return",value]];
+        target=lang.prepare(wrapper,false);
+      }
+    }
+    if(body) {
+      const expected=shape(target);
+      function shrink(x) {
+        if(!Array.isArray(x))return x;
+        const [op,name,...args]=x;
+        if(op==="call") {
+          if(name==="digits" && args.length===1 && args[0]==="a")return "D";
+          if(Object.hasOwn(arities,name) && args.length===arities[name] &&
+              args.every((v,i)=>v==="abc"[i]))return name;
+          if(["sum","prod","min","max","count"].includes(name) &&
+             args.length===3 && args[0]==="d" && shrink(args[1])==="D")
+            return ["call",name,"D",shrink(args[2])];
+        }
+        return x.map(shrink);
+      }
+      for(const rows of [body,shrink(body)]) {
+        const candidate="#"+block(rows,true);
+        try {
+          if(shape(lang.prepare(candidate,false))===expected)options.add(candidate);
+        } catch { /* A colliding binding or unsupported wrapper keeps @. */ }
+      }
+    }
+    const candidates=[...options].map(program=>({program,cost:cost(program),bytes:bytes(program)}));
+    candidates.sort((a,b)=>a.cost-b.cost || a.bytes-b.bytes);
+    const input=typeof source==="string"?source:JSON.stringify(source);
+    return {...candidates[0],inputCost:cost(input),inputBytes:bytes(input),unit:score?"tokens":"bytes"};
+  }
+  return {compact,pack};
 })();
 if(typeof module!=="undefined") module.exports=NOACompact;

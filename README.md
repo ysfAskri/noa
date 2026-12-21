@@ -1,23 +1,36 @@
 # NØA · A programming language for AI agents
 
-**An agent can propose several short programs, repair mistakes against examples and keep the fastest solution that passes its tests.** NØA 0.7 compiles the result directly to Windows and Linux x86-64.
+**An agent can propose several short programs, repair mistakes against examples and keep the fastest solution that passes its tests.** NØA 0.8 compiles the result directly to Windows and Linux x86-64.
 
 [Download the offline playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Agent request](examples/select.json) · [Protocol](PROTOCOL.md) · [Benchmarks](BENCHMARKS.md) · [Français](README.fr.md)
 
-## A smaller prompt for each task
+## Let the agent emit just the computation
 
-Give the agent a short syntax reference selected from its task description. A final expression returns the result. The compiler turns integer reductions into loops and emits native machine code.
+```text
+#sum(D,d*d)
+```
+
+For input `123` this returns `14`. The host can supply `#` itself. It binds `a`, `b` and `c` to integer arguments, and `D` streams the decimal digits of `a`. The compiler lowers the reduction to a native loop. No array or external runtime process is needed for the loop.
+
+| Agent program | Meaning | Example |
+| --- | --- | --- |
+| `#gcd` | Greatest common divisor of a and b | 84, 30 → 6 |
+| `#sum(i*i)` | Sum squares from 1 through a | 5 → 55 |
+| `#count(D,d==0)` | Count decimal zeros | 1020 → 2 |
+| `#fib(a,2,1)` | Fibonacci recurrence with custom seeds | 0 → 2 |
 
 ```js
 const noa = require("./noa");
 const task = "Sum the squared digits of a nonnegative integer";
-const { guide } = noa.request({ action: "guide", task });
-// Include guide in the prompt. Test the returned program locally.
-const program = "@sum(d,digits(arg(0)),d*d)";
-console.log(noa.request({ action: "run", program, args: [123] }).value); // "14"
+const { guide } = noa.request({ action: "guide", task, terse: true });
+// Give the model the task, the parameter names and the guide.
+const program = "#" + "sum(D,d*d)";
+const result = noa.request({ action: "run", program, args: [123] });
+console.log(result.value); // "14"
+console.log(noa.request({ action: "pack", program: "@gcd(arg(0),arg(1))" }).program); // "#gcd"
 ```
 
-**How much does this save?** We asked Claude Opus 5.5 to solve the same 100 integer problems in NØA and Python twice. With the shorter reference, NØA used **8,690 API tokens** against Python’s **8,900**. With the full reference, it used 75 more than Python. NØA cost more in both trials because of output tokens. All 200 NØA bodies compiled. NØA solved 99/100 on each first attempt and Python solved 100/100. [See both trials, costs and execution times](BENCHMARKS.md).
+**What did Claude Opus 5.5 actually use?** With the direct prompt, 100 integer problems took **8,352 API tokens in NØA and 9,060 in Python**. The first prompt used 44 more tokens than Python. Both languages passed 100/100 on each trial. The two trials together saved 3.69% of API tokens and cost 9.86% more for NØA because of output tokens. [Compare both prompts, costs and execution times](BENCHMARKS.md).
 
 ## Three candidates, one answer
 
@@ -242,6 +255,7 @@ node test-exe.js
 node test-v5.js
 node test-v6.js
 node test-v7.js
+node test-v8.js
 node test-x64.js --static
 node benchmark.js
 node build.js
@@ -253,7 +267,7 @@ To run the Linux x64 suite in Docker, use the following command from the reposit
 docker run --rm --network none --user node --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges --tmpfs /tmp:rw,exec,size=128m \
   --mount "type=bind,src=$PWD,dst=/src,readonly" -w /tmp \
-  node:24.21.0-trixie-slim sh -ec 'node /src/test-v7.js; node /src/test-v6.js; node /src/test-v5.js; node /src/test-exe.js; node /src/test.js; node /src/test-x64.js --static'
+  node:24.21.0-trixie-slim sh -ec 'node /src/test-v8.js; node /src/test-v7.js; node /src/test-v6.js; node /src/test-v5.js; node /src/test-exe.js; node /src/test.js; node /src/test-x64.js --static'
 ```
 
 The build embeds the [agent runtime](noa.js), emitters, examples and [playground logic](app.js) in a single HTML file. On Windows x64 with Python, run `node test-x64.js` for native execution tests. These checks are experimental and do not provide a general proof of correctness.

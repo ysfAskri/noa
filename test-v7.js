@@ -36,7 +36,7 @@ function check(program,value,stdout="",error=0){
   }
 }
 try {
-  assert.equal(noa.describe().version,"0.7");
+  assert.equal(noa.describe().version,"0.8");
   assert.equal(api({action:"guide"}).guide,noa.describe().structured.guide);
   const ref=api({action:"guide",task:"Somme des chiffres"}).guide;
   assert.match(ref,/digits/);assert.doesNotMatch(ref,/fib/);
