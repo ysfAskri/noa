@@ -1,5 +1,5 @@
 "use strict";
-// NØA 0.4 — no host code evaluation, no global registry of user operations.
+// NØA 0.5 — no host code evaluation, no global registry of user operations.
 const NOA = (() => {
   const wasm = typeof module !== "undefined" ? require("./wasm") : NOAWasm;
   const native = typeof module !== "undefined" ? require("./native") : NOANative;
@@ -42,10 +42,11 @@ const NOA = (() => {
 
   function describe() {
     return {
-      version:"0.4", limits,
+      version:"0.5", limits,
       requests:{
-        describe:[], check:["program"], run:["program","backend?","args?"], trace:["program"],
-        parse:["program"], emitExe:["program","optimize?"],
+        describe:[], check:["program","allowFiles?"], run:["program","backend?","args?","files?"], trace:["program"],
+        parse:["program"], emitExe:["program","optimize?","target?"],
+        compile:["program","cases","targets?","optimize?","allowFiles?"],
         patch:["program","edits"], factor:["program","name?"], verify:["program","cases"],
         synthesize:["cases","maxDepth?"], emitC:["program"], emitX64:["program","variant?"],
         tune:["program"],
@@ -57,7 +58,39 @@ const NOA = (() => {
       synthesis:"1–16 cases. One list at ID 0, up to 128 items per list. Unary pipelines of length 1–5.",
       backends:["js","wasm","auto"],
       native:"emitX64 produces a Windows x64 DLL. tune and run/auto require local Node and Python x64 on Windows.",
-      executable:"emitExe accepts .noa text or {functions:{main:{params:[],body:[]}}}. Signed i64, Windows x64, optimize defaults to true.",
+      executable:"emitExe accepts .noa text or {functions:{main:{params:[],body:[]}}}. Default windows-x64, optimized.",
+      structured:{
+        targets:["windows-x64","linux-x64"],types:["i8","i16","i32","i64","f64"],
+        buffers:["alloc","alloc_f64","bytes","resize","free","len"],
+        files:["read_file","read_numbers","write_file","append_file"],
+          entry:{functions:{main:{params:[],body:[["return",0]]}}},
+          expressions:{
+            variables:"A string names a scalar. Bare numbers are safe integers.",
+            literals:[["int","9223372036854775807"],["float",1.25]],
+            binary:["add","sub","mul","div","mod","lt","le","gt","ge","eq","ne","and","or"],
+            unary:["neg","not","i64","f64"],
+            access:[["arg",0,10],["call","fnName","arg1"],["at","buffer","i"],["len","buffer"]]
+          },
+          statements:[
+            ["let","name","expr","type?"],["set","name","expr"],["array","name",["expr"]],
+            ["put","name","index","expr"],["if","test","thenBlock","elseBlock?"],
+            ["for","i","start","exclusiveEnd","block"],["while","test","block"],["break"],["continue"],
+            ["alloc","name","length"],["alloc_f64","name","length"],["bytes","name","length"],
+            ["free","name"],["resize","name","length"],["read_file","name","path"],["read_numbers","name","path"],
+            ["write_file","path","exprOrBytes"],["append_file","path",["string","text"]],
+            ["print","expr"],["text","text"],["do","expr"],["return","expr"]
+          ],
+          limits:{cases:64,fileBytes:1048576,bufferElements:1048576,params:4,functions:128,callDepth:256},
+        fileMode:"run and verify use virtual files only. check lists possible file effects.",
+          allowFiles:"Optional for check and compile. Exact paths grouped by reads, writes and appends. {} denies all file effects. Static check only.",
+        compile:"Check effects, verify cases in isolation, return artifacts only on success. No disk access.",
+        example:{action:"run",program:{functions:{main:{params:[],body:[
+          ["read_numbers","a","in.txt"],["write_file","out.txt",["at","a",0]] ]}}},
+          files:{"in.txt":"1.25 2.5"}},
+        test:{files:{"in.txt":"1.25"},expected:{exitCode:0,files:{"out.txt":"1.25"}}},
+        runtimeErrors:{70:"DIV_ZERO",71:"RECURSION",72:"OUTPUT",73:"BOUNDS",74:"MEMORY",
+          75:"FLOAT",76:"FREED",77:"FILE",78:"NUMBER"}
+      },
       program:"{nodes: [[id, op, ...args]], out: id, defs?: {name: {params, nodes, out}}}",
       operands:"input takes a literal. Other arguments are node IDs. Parameter IDs start at 0 in each definition.",
       types:["num", "list"],
@@ -238,10 +271,10 @@ const NOA = (() => {
     return require("./tune").optimize(program,{compile,run},mode);
   }
 
-  function execute(program,backend = "js",args=[]) {
+  function execute(program,backend = "js",args=[],files={}) {
     if (structured(program)) {
       if (backend!=="js") fail("BACKEND","Utilisez emitExe pour compiler un programme .noa");
-      return {...lang.run(program,args),backend:"js"};
+      return {...lang.run(program,args,files),backend:"js"};
     }
     if (backend === "auto") return optimize(program,"auto");
     if (!["js","wasm"].includes(backend)) fail("BACKEND","Moteur inconnu");
@@ -441,19 +474,74 @@ const NOA = (() => {
     return {pass:true,tested,total};
   }
 
+  function inspectProgram(program,allowFiles) {
+    const {table}=lang.prepare(program,false);
+    const reads=new Set(),writes=new Set(),appends=new Set();
+    function walk(node) {
+      if (!Array.isArray(node)) return;
+      if (node[0]==="new" && node[3].startsWith("read_")) reads.add(node[2]);
+      if (node[0]==="write") (node[4]?appends:writes).add(node[1]);
+      node.forEach(walk);
+    }
+    for (const fn of table.values()) walk(fn.body);
+    const effects={reads:[...reads],writes:[...writes],appends:[...appends]};
+    if(allowFiles!==undefined) {
+      if(!record(allowFiles) || Object.entries(allowFiles).some(([k,v])=>
+        !Object.hasOwn(effects,k) || !Array.isArray(v) || !v.every(p=>typeof p==="string")))
+        fail("ALLOW_FILES","Listes de chemins attendues pour reads, writes et appends");
+      for(const [operation,paths] of Object.entries(effects)) {
+        const allowed=new Set(allowFiles[operation]??[]);
+        for(const path of paths) if(!allowed.has(path))
+          fail("FILE_DENIED","Accès au fichier non autorisé",{operation,path,effects});
+      }
+    }
+    return {type:"i64",functions:[...table.keys()],effects};
+  }
+  function verifyProgram(program,cases,allowFiles) {
+    const {effects}=inspectProgram(program,allowFiles);
+    if(!Array.isArray(cases)||!cases.length||cases.length>64) fail("CASES","Il faut entre 1 et 64 tests");
+    const results=cases.map((test,index)=>{
+      const expected=test?.expected;
+      if(!record(expected)||!Object.keys(expected).length ||
+        Object.keys(expected).some(k=>!["stdout","exitCode","value","files","error"].includes(k)))
+        fail("CASE","Résultat attendu invalide",{index});
+      const response=request({action:"run",program,args:test.args,files:test.files});
+      const actual=response.ok ? {stdout:response.stdout,exitCode:response.exitCode,value:response.value,
+        files:response.files??{}} : {error:response.error.code,exitCode:response.error.exitCode};
+      const mismatch=Object.keys(expected).filter(k=>{
+        if (k==="files" && record(expected.files) && actual.files)
+          return Object.keys(expected.files).length!==Object.keys(actual.files).length ||
+            Object.keys(expected.files).some(p=>!Object.hasOwn(actual.files,p) ||
+              JSON.stringify(expected.files[p])!==JSON.stringify(actual.files[p]));
+        return actual[k]!==expected[k];
+      });
+      return {pass:!mismatch.length,index,mismatch,actual,...(mismatch.length?{expected}:{}),
+        ...(!response.ok?{diagnostic:response.error}:{})};
+    });
+    return {pass:results.every(r=>r.pass),results,effects};
+  }
+  function checkedBuild({program,cases,targets=["windows-x64","linux-x64"],optimize=true,allowFiles}) {
+    if(!Array.isArray(targets) || !targets.length || targets.length>2 ||
+        new Set(targets).size!==targets.length || targets.some(t=>!["windows-x64","linux-x64"].includes(t)))
+      fail("TARGET","Cibles attendues : windows-x64, linux-x64");
+    if(typeof optimize!=="boolean") fail("OPTIMIZE","Booléen attendu");
+    const checks=verifyProgram(program,cases,allowFiles);
+    return {...checks,artifacts:checks.pass?targets.map(t=>exe.compile(program,optimize,t)):[]};
+  }
   function request(message) {
     try {
       const {action,program,edits,name,cases} = message ?? {};
       switch (action) {
         case "describe": return {ok:true,...describe()};
         case "parse": return {ok:true,program:lang.parse(program)};
-        case "emitExe": return {ok:true,...exe.compile(program,message.optimize)};
+        case "compile": return {ok:true,...checkedBuild(message)};
+        case "emitExe": return {ok:true,...exe.compile(program,message.optimize,message.target)};
         case "check": {
-          if (structured(program)) return {ok:true,type:"i64",functions:[...lang.prepare(program,false).table.keys()]};
+          if (structured(program)) return {ok:true,...inspectProgram(program,message.allowFiles)};
           const plan = compile(program);
           return {ok:true,type:plan.at(-1).type,steps:plan.length};
         }
-        case "run": return {ok:true,...execute(program,message.backend,message.args)};
+        case "run": return {ok:true,...execute(program,message.backend,message.args,message.files)};
         case "emitC": return {ok:true,...native.emit(compile(program))};
         case "emitX64": return {ok:true,...x64.emit(native.lower(compile(program)),message.variant)};
         case "tune": return {ok:true,...optimize(program,"refresh")};
@@ -461,7 +549,7 @@ const NOA = (() => {
         case "trace": return {ok:true,trace:[...steps(program)]};
         case "patch": return {ok:true,program:patch(program,edits)};
         case "factor": return {ok:true,...factor(program,name)};
-        case "verify": return {ok:true,...verify(program,cases)};
+        case "verify": return {ok:true,...(structured(program)?verifyProgram(program,cases):verify(program,cases))};
         case "synthesize": return {ok:true,...synthesize(cases,message.maxDepth)};
         default: fail("ACTION", "Action inconnue");
       }

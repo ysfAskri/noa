@@ -1,0 +1,14 @@
+fn main() {
+  let n = arg(0, 4);
+  let squares = alloc_f64(n);
+  for i in 0..n {
+    let x = i + 0.5;
+    squares[i] = x * x;
+  }
+  resize(squares, n + 1);
+  for i in 0..len(squares) {
+    print(squares[i]);
+  }
+  free(squares);
+  return 0;
+}

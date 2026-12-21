@@ -1,6 +1,6 @@
-# NØA 0.4 · Structured programs
+# NØA 0.5 · Structured programs
 
-A program is a set of named functions. A zero-argument `main` is the entry point. The text syntax and JSON form use the same name resolution, integer semantics and compiler.
+A program is a set of named functions. A zero-argument `main` is the entry point. The text syntax and JSON form use the same name resolution, numeric semantics and compiler.
 
 ## CLI
 
@@ -13,7 +13,7 @@ node cli.js build examples/energy.noa baseline.exe O0
 .\energy.exe 8
 ```
 
-The last command prints 120. Node.js 22+ is enough to build on any host. Run the resulting 64-bit console application on Windows x64. The builder creates new files only. `run` interprets the program locally and reports the simulated console output as JSON. It never launches a downloaded executable.
+The last command prints 120. Node.js 22+ is enough to build on any host. For Linux x86-64, use `node cli.js build examples/energy.noa energy.elf` or `node cli.js build examples/energy.noa energy --target linux-x64`. The two targets are `windows-x64` and `linux-x64`. The output extension selects the target unless you provide an explicit flag. The builder creates new files only. `run` interprets the program locally and reports the simulated console output as JSON. It never launches a downloaded executable.
 
 The [single-file playground](NOA.html) includes both **Programmes** for structured applications and **Graphes** for the earlier numeric DAGs. In Programmes, arguments are for preview only. Supply arguments to the exported program from a terminal.
 
@@ -36,14 +36,54 @@ fn main() {
 }
 ```
 
-- **Functions** use `fn`, take zero to four i64 arguments by value, and return i64. Forward calls and recursion are supported. Falling off the end returns zero. The low 32 bits of the return from main form the Windows exit status.
-- **Bindings** use `let x = 1;`. Blocks have lexical scope. An inner declaration may shadow an outer one. Assignment uses `x = x + 1;`. Local types are i8, i16, i32 and i64 (default). For example `let a:i8 = 255;` stores −1. Narrowing happens on every write. Reads sign-extend to i64.
-- **Arithmetic** uses signed 64-bit two's-complement wraparound. Integer division truncates toward zero. Remainder follows the dividend sign. Minimum i64 divided by −1 wraps to minimum i64. Decimal literals accept up to 20 digits. Unary minus is separate.
+- **Functions** use `fn`, take zero to four scalar arguments by value, and return a scalar. Parameters and results default to i64. Use `fn half(x: f64): f64 { return x / 2; }` for a floating-point signature. The return type of main is always i64. Forward calls and recursion are supported. Falling off the end returns zero. The low 32 bits of the return from main form the Windows and VM exit status. Linux shells see the low 8 bits.
+- **Bindings** use `let x = 1;`. Blocks have lexical scope. An inner declaration may shadow an outer one. Assignment uses `x = x + 1;`. Local types are i8, i16, i32, i64 and f64. The initializer infers i64 or f64 unless you specify a type. For example `let a:i8 = 255;` stores −1. Narrow integer writes truncate. Reads sign-extend to i64.
+- **Integer arithmetic** uses signed 64-bit two's-complement wraparound. Integer division truncates toward zero. Remainder follows the dividend sign. Minimum i64 divided by −1 wraps to minimum i64. Integer literals accept up to 20 digits. Unary minus is separate.
 - **Expressions**, tightest first, support calls and indexing, unary `-` and `!`, then `* / %`, then `+ -`, then `< <= > >=`, then `== !=`, then `&&`, then `||`. Parentheses group expressions. Evaluation proceeds left to right. Zero is false. Comparisons and logical operators yield 0 or 1. Logical operators short-circuit.
 - **Control flow** includes `if condition { ... } else { ... }`, `while condition { ... }` and `for i in lo..hi { ... }`. For evaluates both bounds once, counts upward by one and excludes hi. The loop variable is local. `continue;` in a for loop performs the increment before testing the bound. `break;` exits the nearest loop.
 - **Arrays** use `let a = [3, 5, 8];`, `a[i] = 2;`, `print(a[i]);` and `len(a)`. They are nonempty, fixed-size local arrays of i64, zero indexed with bounds checks. Arrays cannot cross function boundaries. See [insertion sort](examples/sort.noa).
 - **Console** supports `print(expr);` and `print("text");`. Each writes a line with CRLF. Literal strings use JSON escapes and output UTF-8 bytes. `arg(index, fallback)` reads a signed decimal command-line argument, with index 0 denoting the first argument after the executable name. The index must be a literal from 0 to 63. Missing or invalid values use the fallback (default 0). The fallback expression is evaluated before reading the argument.
 - **Comments** begin with `//` and end at the next newline.
+
+## Floating point and dynamic storage
+
+`1.25`, `0.0` and `3e-7` are finite binary64 literals. The arithmetic operators `+ - * /` and comparisons promote mixed operands to f64. `%` requires integers. Use `f64(n)` for explicit conversion or `i64(x)` to truncate toward zero after a range check. Integers greater than 2⁵³ in magnitude can lose precision when converted to f64. Non-finite results and division by either signed zero are runtime errors. Floating-point text uses up to 15 significant digits. Decimal conversion can round differently at a boundary on different hosts.
+
+```text
+fn main() {
+  let a = alloc_f64(2);
+  a[0] = 1.25;
+  a[1] = a[0] * 2;
+  resize(a, 3);
+  print(a[1]);  // 2.5
+  print(a[2]);  // 0
+  free(a);
+}
+```
+
+| Constructor | Element type | Initialization |
+| --- | --- | --- |
+| `alloc(n)` | signed i64 | zeros |
+| `alloc_f64(n)` | binary64 | zeros |
+| `bytes(n)` | unsigned byte | zeros, writes keep the low 8 bits |
+| `read_file("input.bin")` | unsigned byte | raw file contents |
+| `read_numbers("input.txt")` | binary64 | signed decimal numbers separated by ASCII whitespace |
+
+Constructors appear on the right of a new `let`. Dynamic lengths range from 0 to 1,048,576 elements. `len(a)` gives the element count. `resize(a,n)` preserves the common prefix and zeroes any new elements. `free(a)` releases storage early. Reading, writing, resizing or freeing a released buffer is an error. Live buffers are automatically released when their declaring block exits, including `return`, `continue` and `break`. Arrays stay local to their function.
+
+## File access
+
+`write_file("out", value)` creates or replaces a file. `append_file("out", value)` creates it if missing or adds to the end. Write a byte buffer, a UTF-8 string literal, an integer or a floating-point number. Output has no implicit line ending. Use `append_file("out", "\n");` for LF. File names are nonempty string literals up to 240 UTF-16 code units with no NUL. Each input file is limited to 1 MiB. `read_numbers` accepts decimal exponents and returns an empty buffer for empty or whitespace-only input.
+
+The browser and structured requests in the [agent protocol](PROTOCOL.md) use virtual files. Test [mean.noa](examples/mean.noa) without touching program data on disk.
+
+```sh
+node cli.js check examples/mean.noa
+node cli.js verify examples/mean.noa examples/mean-cases.json
+node cli.js compile examples/mean.noa examples/mean-cases.json --target linux-x64
+```
+
+Native executables and `node cli.js run-files examples/mean.noa` use **real files**. Paths are relative to the process working directory unless absolute. The sample reads [measures.txt](examples/measures.txt) and replaces `mean.txt` in that directory. Use a fresh directory with a copy of the input. Programs can have side effects even when a later operation fails.
 
 ## Agent representation
 
@@ -75,6 +115,11 @@ Save this as `sample.json` and build with `node cli.js build sample.json sample.
 | Purpose | Array form |
 | --- | --- |
 | Expressions | `[op,left,right]` with add, sub, mul, div, mod, lt, le, gt, ge, eq, ne, and, or |
+| Numeric values | `["int","-76"]`, `["float",1.25]`, `["f64",value]`, `["i64",value]` |
+| Function signature | `{"params":[["sum","f64"],"n"],"returns":"f64","body":[["return",["div","sum","n"]]]}` |
+| Buffers | `["alloc",name,n]`, `["alloc_f64",name,n]`, `["bytes",name,n]`, `["resize",name,n]`, `["free",name]` |
+| File input | `["read_file",name,path]`, `["read_numbers",name,path]` |
+| File output | `["write_file",path,value]`, `["append_file",path,["string","\n"]]`. A value may be an expression, a byte buffer name or tagged literal text. |
 | Unary | `["neg",value]`, `["not",value]` |
 | Calls | `["call",name,...values]`, `["arg",index,fallback]` |
 | Locals | `["let",name,value,type?]`, `["set",name,value]` |
@@ -84,12 +129,22 @@ Save this as `sample.json` and build with `node cli.js build sample.json sample.
 
 ## Compiler and limits
 
-[program.js](program.js) parses source, resolves scopes and interprets programs. [exe.js](exe.js) lowers the checked program to machine code. [pe.js](pe.js) lays out code, constants, unwind information, Windows imports and relocation metadata in a PE32+ application. Windows provides console I/O, command-line splitting and process exit. The compiler does not generate C or require external build tools.
+[program.js](program.js) parses source, resolves scopes and interprets programs. [exe.js](exe.js) lowers the checked program to machine code. [pe.js](pe.js) lays out code, constants, unwind information, Windows imports and relocation metadata in a PE32+ application. [elf.js](elf.js) emits ELF64 for Linux x86-64. [system.js](system.js) implements floating-point operations with SSE2 and emits calls to the system runtime for storage, file operations and decimal conversion. These features use msvcrt.dll on Windows and glibc on Linux. The compiler does not generate C or require external build tools.
 
 O2 is on by default. It folds constants, removes trivial arithmetic and unused code, inlines small leaf expressions with simple arguments in nonrecursive programs, assigns up to four frequently used locals to saved registers per function, selects immediate instructions and shifts, fuses comparisons with branches and shortens nearby jumps. O0 provides a baseline. This is static optimization. The profile-based DLL tuner remains specific to numeric graphs.
 
-The prototype supports up to 128 functions, 128 scalar locals and 192 array elements across each function, 256 active calls, a bounded expression and block depth, and a 3,584-byte frame allocation limit. The interpreter additionally caps preview work and output. Native loops have no execution timeout. There is no floating-point syntax, heap allocation, mutable string type, file API or foreign function interface in this target. It is not a sandbox.
+The prototype supports 128 functions, up to 128 scalar locals and 192 cells per function for array storage, 256 active calls and a 3,584-byte frame allocation limit. A fixed array consumes one cell per element. A dynamic buffer consumes two cells plus heap space. The VM limits live buffer storage to 64 MiB, total buffer allocations to 256 MiB and virtual file copies to 64 MiB per run. Each virtual output file can contain at most 1 MiB. The VM also caps steps and console output. Native loops have no execution timeout.
 
-Native runtime failures terminate the process with code 70 for division by zero, 71 for excessive call depth, 72 for an output error or 73 for an out-of-range index. Deliberate returns from main can use these codes too. The interpreter returns structured errors.
+| Status | Error | Meaning |
+| ---: | --- | --- |
+| 70 | DIV_ZERO | Division by zero |
+| 71 | RECURSION | Call depth exceeded |
+| 72 | OUTPUT | Console output failed |
+| 73 | BOUNDS | Array index out of range |
+| 74 | MEMORY | Invalid size or failed allocation |
+| 75 | FLOAT | Non-finite result or out-of-range conversion |
+| 76 | FREED | Use after release or duplicate release |
+| 77 | FILE | File access failed or input too large |
+| 78 | NUMBER | Invalid decimal data |
 
-Run `node test-exe.js` on Windows for differential tests against the interpreter or `node test-exe.js --static` for portable emission checks. Run `node benchmark-exe.js` on Windows to measure the two compilation modes.
+A deliberate return from main can use these statuses too. The interpreter reports errors separately. Run `node test-v5.js` and `node test-exe.js` on Windows or Linux x64 for differential tests against the interpreter. Add `--static` for emission checks only. Run `node benchmark-exe.js` on Windows to measure the two compilation modes.

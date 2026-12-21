@@ -1,0 +1,21 @@
+fn mean(sum: f64, count): f64 {
+  return sum / count;
+}
+
+fn main() {
+  let data = read_numbers("measures.txt");
+  let n = len(data);
+  if n == 0 { return 1; }
+
+  let total = 0.0;
+  for i in 0..n {
+    total = total + data[i];
+  }
+  free(data);
+
+  let result = mean(total, n);
+  print(result);
+  write_file("mean.txt", result);
+  append_file("mean.txt", "\n");
+  return 0;
+}

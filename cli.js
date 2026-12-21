@@ -10,22 +10,38 @@ function main(args) {
   const read = file => JSON.parse(text(file));
   try {
     if (!args.length) return noa.request(read());
+    const at=args.indexOf("--target");
+    let target;
+    if (at>=0) {
+      target=args[at+1];
+      if(!["linux-x64","windows-x64"].includes(target)) return {ok:false,error:{code:"TARGET",message:"windows-x64 or linux-x64"}};
+      args.splice(at,2);
+    }
     const [action,file,extra,variant="auto"] = args;
     if (action === "describe") return noa.request({action});
     if (action === "synthesize")
       return noa.request({action,cases:read(file),maxDepth:extra === undefined ? undefined : Number(extra)});
     const message = {action,program:/\.noa$/i.test(file) ? text(file) : read(file)};
-    if (action === "build" && /\.exe$/i.test(extra)) {
+    if (action==="run-files") {
+      const host={
+        read(path){if(fs.statSync(path).size>1048576) throw Error("File too large");return fs.readFileSync(path);},
+        write(path,data,append){fs.writeFileSync(path,data,{flag:append?"a":"w"});}
+      };
+      return {ok:true,...require("./program").run(message.program,args.slice(2),{},host)};
+    }
+    if (action === "build" && (target || /\.(exe|elf)$/i.test(extra))) {
+      if(!extra) return {ok:false,error:{code:"ARGS",message:"Output path required"}};
+      target=target??(/\.elf$/i.test(extra)?"linux-x64":"windows-x64");
       if (!["auto","O0","O2"].includes(variant)) return {ok:false,error:{code:"ARGS",message:"Expected O0 or O2"}};
-      const {exeBase64,...report} = noa.request({action:"emitExe",program:message.program,optimize:variant!=="O0"});
+      const {exeBase64,...report} = noa.request({action:"emitExe",program:message.program,optimize:variant!=="O0",target});
       if (!report.ok) return report;
-      fs.writeFileSync(extra,Buffer.from(exeBase64,"base64"),{flag:"wx"});
+      fs.writeFileSync(extra,Buffer.from(exeBase64,"base64"),{flag:"wx",mode:0o755});
       return {...report,file:extra};
     }
-    if (action==="emitExe") message.optimize=extra!=="O0";
+    if (action==="emitExe") {message.optimize=extra!=="O0";message.target=target;}
     if (action === "emitX64") message.variant = extra;
     if (action === "build") {
-      if (!extra || !/\.dll$/i.test(extra)) return {ok:false,error:{code:"ARGS",message:"Output .exe or .dll required"}};
+      if (!extra || !/\.dll$/i.test(extra)) return {ok:false,error:{code:"ARGS",message:"Output .exe, .elf, .dll or --target required"}};
       const report = variant === "auto"
         ? noa.request({action:"run",program:message.program,backend:"auto"})
         : {ok:true,winner:variant,cache:"off",skipped:"cross-compile"};
@@ -40,13 +56,14 @@ function main(args) {
       else message.backend = extra;
     }
     if (action === "factor") message.name = extra;
-    if (action === "patch" || action === "verify") {
+    if (action === "compile" && target) message.targets=[target];
+    if (action === "patch" || action === "verify" || action === "compile") {
       if (!extra) return {ok:false,error:{code:"ARGS",message:"Provide a second JSON file"}};
       message[action === "patch" ? "edits" : "cases"] = read(extra);
     }
     return noa.request(message);
   } catch (e) {
-    return {ok:false,error:{code:e instanceof SyntaxError ? "JSON" : "IO",message:e.message}};
+    return {ok:false,error:{code:e instanceof SyntaxError ? "JSON" : "IO",...e,message:e.message}};
   }
 }
 const response = main(process.argv.slice(2));

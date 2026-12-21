@@ -1,50 +1,77 @@
 # NØA · A programming language for AI agents
 
-**Write a program in NØA or generate it as JSON. Compile it directly to a standalone Windows executable.** NØA 0.4 adds loops, branching, recursion, local arrays and automatic x86-64 optimization.
+**An agent can send a program, its allowed file paths and its tests in one JSON request.** NØA checks the program, runs each case with fresh virtual files and returns native Windows and Linux executables only when every case passes.
 
-[Download the playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Agent protocol](PROTOCOL.md) · [Native benchmarks](BENCHMARKS.md) · [Français](README.fr.md)
+[Agent example](examples/agent.json) · [Protocol](PROTOCOL.md) · [Language guide](LANGUAGE.md) · [Offline playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Français](README.fr.md)
 
-![From energy.noa to energy.exe. Keeping 2 and 4, squaring them and summing gives 20.](graph.svg)
+## Give an agent a task
 
-## Build your first executable
+Suppose an agent needs to compute the mean of a file of readings. The result should be `14.5` for three readings, an empty file should return status 1, and a missing file should produce a specific error. [This request](examples/agent.json) contains the entire algorithm and those three cases. Run it with Node.js 22+ from a fresh clone.
 
-Use Node.js 22+ to build, or download the [single-file playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) and click **Compiler en .exe**. On Windows x64 the resulting console application runs independently of Node and Python.
-
-```powershell
+```sh
 git clone https://github.com/ysfAskri/noa.git
 cd noa
-node cli.js build examples/energy.noa energy.exe
-.\energy.exe 4
-# 20
-.\energy.exe 8
-# 120
+node cli.js < examples/agent.json
 ```
 
+PowerShell accepts `Get-Content -Raw examples/agent.json | node cli.js`. No packages or model credentials are needed. To try the protocol from JavaScript and keep the binaries out of the log, run this code at the repository root.
+
+```js
+const noa = require("./noa");
+const job = require("./examples/agent.json");
+const result = noa.request(job);
+
+if (!result.ok) console.log(result.error);
+else if (!result.pass) console.log(result.results.filter(test => !test.pass));
+else console.log(result.artifacts.map(a => a.format)); // [ 'PE32+', 'ELF64' ]
+```
+
+| What the agent needs | Request | What comes back |
+| --- | --- | --- |
+| Discover supported instructions | `describe` | Operand forms, limits, examples and error codes in `structured` |
+| Inspect a generated program | `check` | Types, function names and every literal file read, write and append |
+| Try an input | `run` | Standard output, return value and changed virtual files |
+| Find a mistake | `verify` | Failing case index, mismatched fields, expected and actual results |
+| Produce executables | `compile` | Checked effects, test results and one base64 artifact per requested target |
+
+Change the first expected file to `"mean.txt": "15\n"`. The response now contains `"pass": false`, `"mismatch": ["files"]` and `"artifacts": []`. The agent can fix its program and submit it again. A type error can also point straight to a JSON statement such as `/functions/main/body/3`.
+
+## What runs on the machine
+
+**NØA 0.5** adds binary64 floats, resizable arrays, byte buffers and file I/O. Both [structured JSON](examples/agent.json) and [text](examples/mean.noa) use the same type checker and compiler. Here is the core calculation in text form.
+
 ```text
-fn square(x) {
-  return x * x;
-}
-
-fn energy(n) {
-  let total = 0;
-  for i in 1..n + 1 {
-    if i % 2 == 0 {
-      total = total + square(i);
-    }
-  }
-  return total;
-}
-
 fn main() {
-  let limit = arg(0, 4);
-  print(energy(limit));
+  let data = read_numbers("measures.txt");
+  let n = len(data);
+  if n == 0 { return 1; }
+
+  let sum = 0.0;
+  for i in 0..n { sum = sum + data[i]; }
+  free(data);
+  write_file("mean.txt", sum / n);
+  append_file("mean.txt", "\n");
   return 0;
 }
 ```
 
-The [compiler](exe.js) is written in JavaScript. It allocates registers, inlines small functions and encodes x64 instructions. The [PE writer](pe.js) builds the executable without a C intermediate, external assembler or linker. On this example, optimization cut machine code from **1,000 to 630 bytes**. [Reproduce the measurements](BENCHMARKS.md).
+The [complete example](examples/mean.noa) also prints the result. Test it in memory, then build either target from the same host.
 
-Try [recursive Fibonacci](examples/fib.noa), [Euclid's algorithm](examples/gcd.noa), [insertion sort](examples/sort.noa) or [FizzBuzz](examples/fizzbuzz.noa). The compiler currently focuses on signed integers and fixed local arrays. Read the [language guide](LANGUAGE.md) for the syntax, agent JSON format and limits.
+```sh
+node cli.js verify examples/mean.noa examples/mean-cases.json
+node cli.js build examples/mean.noa mean.exe
+node cli.js build examples/mean.noa mean.elf
+```
+
+Run the binary in a fresh directory containing a copy of [measures.txt](examples/measures.txt). Use `.\mean.exe` on Windows x64 or `./mean.elf` on Linux x86-64 with glibc. It prints `14.5` and **creates or replaces `mean.txt` in the working directory**. Files supplied to the VM stay in memory and are never embedded in the binary.
+
+The [compiler](exe.js) generates x86-64 instructions, including SSE2 floating-point operations. It writes [PE32+](pe.js) and [ELF64](elf.js) directly, without intermediate C, an external assembler or a linker. The [runtime](system.js) uses system libraries for memory, file access and decimal conversion. O2 enables constant folding, small function inlining, register allocation and shorter branches. Pass `O0` after the output path to compare.
+
+**Execution boundary.** The structured JSON API never starts a generated executable. The host can supply `allowFiles` to check literal paths at compile time. Native code and the explicit `run-files` CLI access real files with the caller's permissions. Run untrusted programs in isolation. Example-based tests cover the supplied cases only.
+
+Try [dynamic arrays](examples/heap.noa), [binary copy](examples/copy.noa), [recursive Fibonacci](examples/fib.noa), [insertion sort](examples/sort.noa) or the [sum of even squares](examples/energy.noa) below.
+
+![An agent supplies a program to sum the squares of even numbers. With a limit of 4 the answer is 20.](graph.svg)
 
 ## Numeric graphs and tuned DLLs
 
@@ -128,7 +155,7 @@ An agent sends one JSON request to `node cli.js` on standard input and reads one
 | Goal | Actions |
 | --- | --- |
 | Discover the instruction set and check types | `describe`, `check` |
-| Parse structured source or compile a console application | `parse`, `emitExe` |
+| Parse structured source, test before compiling or emit directly | `parse`, `compile`, `emitExe` |
 | Generate, refactor or repair a program | `synthesize`, `factor`, `patch` |
 | Execute and inspect intermediate values | `run`, `trace` |
 | Check examples or find a counterexample on a finite domain | `verify`, `audit` |
@@ -137,7 +164,7 @@ An agent sends one JSON request to `node cli.js` on standard input and reads one
 
 ## From a program to machine code
 
-The **JavaScript VM** provides the reference result. **WebAssembly** fuses supported list reductions in the browser or Node. **Windows x64** runs independently of the VM once exported. The earlier **C exporter** remains available separately.
+The **JavaScript VM** provides the reference result. **WebAssembly** fuses supported list reductions in the browser or Node. **Windows and Linux x64** applications run independently of the VM once exported. The earlier **C exporter** remains available separately.
 
 For the sum of even squares over 4,096 elements on one Intel Core Ultra 9 185H, the direct AVX2 loop took **555 ns** per pass versus **4,125 ns** for the direct scalar loop. Short inputs favored other variants. These are warm kernel timings, excluding compilation and process startup. [Reproduce the benchmark](BENCHMARKS.md).
 
@@ -148,9 +175,19 @@ Use Node.js 22 or newer. No install step is needed.
 ```sh
 node test.js
 node test-exe.js
+node test-v5.js
 node test-x64.js --static
 node benchmark.js
 node build.js
+```
+
+To run the Linux x64 suite in Docker, use the following command from the repository root in a POSIX shell. It mounts the sources read-only and runs generated programs in temporary storage.
+
+```sh
+docker run --rm --network none --user node --read-only --cap-drop=ALL \
+  --security-opt=no-new-privileges --tmpfs /tmp:rw,exec,size=128m \
+  --mount "type=bind,src=$PWD,dst=/src,readonly" -w /tmp \
+  node:24.21.0-trixie-slim sh -ec 'node /src/test-v5.js; node /src/test-exe.js; node /src/test.js; node /src/test-x64.js --static'
 ```
 
 The build embeds the [agent runtime](noa.js), emitters, examples and [playground logic](app.js) in a single HTML file. On Windows x64 with Python, run `node test-x64.js` for native execution tests. These checks are experimental and do not provide a general proof of correctness.

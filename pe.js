@@ -14,7 +14,7 @@ const NOAPE = (() => {
     zeros(n) { while(n-->0) this.emit(0); }
     string(text) { for(const b of new TextEncoder().encode(text)) this.emit(b); this.emit(0); }
   }
-  function link({code,labels,fixups,strings,frames,needsArgs}) {
+  function link({code,labels,fixups,strings,frames,needsArgs,imports:runtime}) {
     const text=4096,ro=align(text+code.size,4096);
     const constants=new Bytes(),data=new Bytes(),reloc=new Bytes(),symbols=new Map();
     for(const [name,offset] of labels) symbols.set(name,text+offset);
@@ -42,6 +42,7 @@ const NOAPE = (() => {
       imports[0][1].push("GetCommandLineW");
       imports.push(["SHELL32.dll",["CommandLineToArgvW"]]);
     }
+    if(runtime.size) imports.push(["msvcrt.dll",[...runtime]]);
     const importSize=(imports.length+1)*20;
     data.zeros(importSize); data.pad(8);
     const iat=data.size;

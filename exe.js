@@ -2,9 +2,14 @@
 const NOAExe = (() => {
   const language=typeof module!=="undefined"?require("./program"):NOAProgram;
   const pe=typeof module!=="undefined"?require("./pe"):NOAPE;
+  const elf=typeof module!=="undefined"?require("./elf"):NOAElf;
+  const system=typeof module!=="undefined"?require("./system"):NOASystem;
   const comparisons={eq:4,ne:5,lt:12,ge:13,le:14,gt:15};
   const A=0,C=1,D=2,T=10;
-  function compile(source,optimize=true) {
+  function compile(source,optimize=true,target="windows-x64") {
+    if (!["windows-x64","linux-x64"].includes(target))
+      throw Object.assign(Error("Cible inconnue"),{code:"TARGET",target});
+    const linux=target==="linux-x64",imports=new Set();
     if (typeof optimize!=="boolean") throw Error("optimize doit être booléen");
     const {table,stats}=language.prepare(source,optimize);
     Object.assign(stats,{registers:0,immediates:0,shifts:0,fusedBranches:0,shortJumps:0});
@@ -54,7 +59,21 @@ const NOAExe = (() => {
       emit(0xc3);
       frames.push({...current,frame,end:code.size});
     }
-    function die(status) { imm(C,BigInt(status));api("ExitProcess");emit(0x0f,0x0b); }
+    function exit() {
+      if (linux) {mov(7,C);imm(A,60n);emit(0x0f,0x05);}
+      else api("ExitProcess");
+      emit(0x0f,0x0b);
+    }
+    function die(status) { imm(C,BigInt(status));exit(); }
+    function foreign(name,variadic=false) {
+      imports.add(name);
+      if(linux) {
+        mov(7,C);mov(6,D);mov(D,8);mov(C,9);
+        imm(A,variadic?1n:0n);
+      }
+      api(name);
+    }
+    const runtime=system({linux,emit,code,label,ref,jump,jcc,call,imm,mov,stack,begin,end,die,foreign,strings,fresh});
     let needsArgs=false,needsNumber=false,needsWrite=false;
 
     // Each function uses the Windows ABI. Keep the hottest locals in
@@ -77,7 +96,7 @@ const NOAExe = (() => {
       const load=(slot,r=A)=>allocation.has(slot)?mov(r,allocation.get(slot)):stack(r,40+slot*8,true);
       function store(slot,r=A) {
         const width=fn.locals[slot];
-        if (width!==64) {
+        if (width!==64 && width!=="f64") {
           if (width===32) emit(0x48,0x63,0xc0);
           else emit(0x48,0x0f,width===8?0xbe:0xbf,0xc0);
         }
@@ -85,10 +104,28 @@ const NOAExe = (() => {
         else stack(r,40+slot*8,false);
       }
       const base=slot=>40+(fn.locals.length+slot.base)*8;
+      const owned=[];
+      function live(slot,reg) {
+        stack(reg,base(slot),true);
+        const valid=fresh();
+        if(reg===10) emit(0x4d,0x85,0xd2);
+        else emit(0x48,0x85,0xc9);
+        jcc(5,valid);die(76);label(valid);
+      }
+      function release(slot,explicit) {
+        const done=fresh();
+        if(explicit) live(slot,C);
+        else {stack(C,base(slot),true);emit(0x48,0x85,0xc9);jcc(4,done);}
+        foreign("free");emit(0x31,0xc0);stack(A,base(slot),false);label(done);
+      }
+      function clean(start) {
+        for(let i=owned.length-1;i>=start;i--) release(owned[i],false);
+      }
       let top=40+(fn.locals.length+fn.cells)*8,high=top;
       function index(slot,x) {
         expr(x);
-        emit(0x48,0x3d);code.u32(slot.length);
+        if(slot.heap) {live(slot,C);stack(T,base(slot)+8,true);emit(0x4c,0x39,0xd0);}
+        else {emit(0x48,0x3d);code.u32(slot.length);}
         const valid=fresh();jcc(2,valid);die(73);label(valid);
       }
       function push() { stack(A,top,false);top+=8;high=Math.max(high,top); }
@@ -128,9 +165,17 @@ const NOAExe = (() => {
       function expr(x) {
         if (typeof x==="bigint") return imm(A,x);
         const [op,a,b]=x;
+        if (op==="float" || op==="f64" || op==="i64" || op==="fneg" || op==="fcmp" || op==="fop")
+          return runtime.float(x,expr,pair);
         if (op==="get") return load(a);
+        if (op==="len") {live(a,C);stack(A,base(a)+8,true);return;}
         if (op==="at") {
-          index(a,b);emit(0x48,0x8b,0x84,0xc4);code.u32(base(a));return;
+          index(a,b);
+          if (a.heap) {
+            if (a.type==="u8") emit(0x0f,0xb6,0x04,0x01);
+            else emit(0x48,0x8b,0x04,0xc1);
+          } else {emit(0x48,0x8b,0x84,0xc4);code.u32(base(a));}
+          return;
         }
         if (op==="call") {
           for(const y of x.slice(2)) {expr(y);push();}
@@ -169,12 +214,29 @@ const NOAExe = (() => {
         if (op==="mod") mov(A,D);
         label(done);
       }
-      function block(rows,stop,again) {
+      function block(rows,stop,again,loopBase=0) {
+        const mark=owned.length;
         for(const [op,a,b,c,d,e] of rows) {
+          if(op==="new") {
+            runtime.create(a,b,c,expr);stack(A,base(a),false);stack(D,base(a)+8,false);
+            owned.push(a);
+          }
+          if(op==="free") release(a,true);
+          if(op==="resize") {
+            live(a,C);expr(b);mov(9,A);stack(C,base(a),true);stack(D,base(a)+8,true);
+            imm(8,a.type==="u8"?1n:8n);call("resize");stack(A,base(a),false);stack(D,base(a)+8,false);
+          }
+          if(op==="write") runtime.write(a,b,c,d,expr,base,live);
+          if(op==="printF") {needsWrite=true;expr(a);mov(C,A);runtime.printFloat();}
           if (op==="set") { expr(b);store(a); }
           if (op==="array") b.forEach((v,i)=>{expr(v);stack(A,base(a)+i*8,false);});
           if (op==="put") {
-            index(a,b);push();expr(c);pop(T);emit(0x4a,0x89,0x84,0xd4);code.u32(base(a));
+            index(a,b);push();expr(c);pop(T);
+            if(a.heap) {
+              stack(C,base(a),true);
+              if(a.type==="u8") emit(0x42,0x88,0x04,0x11);
+              else emit(0x4a,0x89,0x04,0xd1);
+            } else {emit(0x4a,0x89,0x84,0xd4);code.u32(base(a));}
           }
           if (op==="do") expr(a);
           if (op==="print") {
@@ -185,45 +247,56 @@ const NOAExe = (() => {
             const key=fresh(),bytes=new TextEncoder().encode(a+"\r\n");
             strings.push([key,bytes]);ref(key,0x48,0x8d,0x0d);imm(D,BigInt(bytes.length));call("write");
           }
-          if (op==="return") { expr(a);jump(epilogue); }
-          if (op==="break") jump(stop);
-          if (op==="continue") jump(again);
+          if (op==="return") {
+            expr(a);if(owned.length){push();clean(0);pop(A);}jump(epilogue);
+          }
+          if (op==="break") {clean(loopBase);jump(stop);}
+          if (op==="continue") {clean(loopBase);jump(again);}
           if (op==="if") {
             const otherwise=fresh(),done=fresh();
-            cond(a,otherwise);block(b,stop,again);
+            cond(a,otherwise);block(b,stop,again,loopBase);
             if (c.length) jump(done);
-            label(otherwise);block(c,stop,again);label(done);
+            label(otherwise);block(c,stop,again,loopBase);label(done);
           }
           if (op==="while") {
             const start=fresh(),done=fresh();
-            label(start);cond(a,done);block(b,done,start);jump(start);label(done);
+            label(start);cond(a,done);block(b,done,start,owned.length);jump(start);label(done);
           }
           if (op==="for") {
             const start=fresh(),inc=fresh(),done=fresh();
             expr(c);store(a);expr(d);store(b);
             label(start);load(a);load(b,T);emit(0x4c,0x39,0xd0);jcc(13,done);
-            block(e,done,inc);label(inc);
+            block(e,done,inc,owned.length);label(inc);
             load(a);emit(0x48,0xff,0xc0);store(a);
             jump(start);label(done);
           }
         }
+        clean(mark);owned.length=mark;
       }
       block(fn.body);
       emit(0x31,0xc0);label(epilogue);ref("depth",0xff,0x0d);end(high);
     }
     for (const fn of table.values()) generate(fn);
 
-    // Runtime available to generated programs: numeric arguments, decimal
-    // conversion and line output. No CRT, dynamic code or external compiler.
+    // At Linux process entry the kernel supplies argc, argv on the stack.
+    if(linux) {
+      label("linuxStart");
+      if(needsArgs) {
+        emit(0x48,0x8b,0x04,0x24);ref("argc",0x48,0x89,0x05);
+        emit(0x48,0x8d,0x44,0x24,8);ref("argv",0x48,0x89,0x05);
+      }
+      call("entry");emit(0x0f,0x0b);
+    }
     begin("entry");
-    if (needsWrite) {
+    runtime.init();
+    if (needsWrite && !linux) {
       imm(C,-11n);api("GetStdHandle");ref("stdout",0x48,0x89,0x05);
     }
-    if (needsArgs) {
+    if (needsArgs && !linux) {
       api("GetCommandLineW");mov(C,A);ref("argc",0x48,0x8d,0x15);
       api("CommandLineToArgvW");ref("argv",0x48,0x89,0x05);
     }
-    call("fn:main");mov(C,A);api("ExitProcess");emit(0x0f,0x0b);end();
+    call("fn:main");mov(C,A);exit();end();
 
     if (needsArgs) {
       begin("arg");
@@ -231,14 +304,16 @@ const NOAExe = (() => {
       ref("argv",0x48,0x8b,0x05);
       emit(0x48,0x85,0xc0);jcc(4,"badArg");
       emit(0x4c,0x8b,0x04,0xc8,0x45,0x31,0xc9,0x31,0xc0); // r8=argv[index], r9=sign
-      emit(0x41,0x0f,0xb7,0x08,0x83,0xf9,45);jcc(5,"plus");
+      emit(0x41,0x0f,linux?0xb6:0xb7,0x08,0x83,0xf9,45);jcc(5,"plus");
       emit(0x41,0xff,0xc1);jump("sign");
       label("plus");emit(0x83,0xf9,43);jcc(5,"digit");
-      label("sign");emit(0x49,0x83,0xc0,2);
+      label("sign");emit(0x49,0x83,0xc0,linux?1:2);
       label("digit");
-      emit(0x41,0x0f,0xb7,0x08,0x83,0xe9,48,0x83,0xf9,9);jcc(7,"badArg");
-      emit(0x48,0x6b,0xc0,10,0x48,0x01,0xc8,0x49,0x83,0xc0,2);
-      emit(0x66,0x41,0x83,0x38,0);jcc(5,"digit");
+      emit(0x41,0x0f,linux?0xb6:0xb7,0x08,0x83,0xe9,48,0x83,0xf9,9);jcc(7,"badArg");
+      emit(0x48,0x6b,0xc0,10,0x48,0x01,0xc8,0x49,0x83,0xc0,linux?1:2);
+      if(linux) emit(0x41,0x80,0x38,0);
+      else emit(0x66,0x41,0x83,0x38,0);
+      jcc(5,"digit");
       emit(0x45,0x85,0xc9);jcc(4,"argEnd");emit(0x48,0xf7,0xd8);jump("argEnd");
       label("badArg");mov(A,D);label("argEnd");end();
     }
@@ -256,12 +331,16 @@ const NOAExe = (() => {
       emit(0x48,0x8d,0x54,0x24,96,0x4c,0x29,0xda);
       call("write");end(96);
     }
-    if (needsWrite) {
+    if (needsWrite && linux) {
+      begin("write");mov(6,C);imm(7,1n);imm(A,1n);emit(0x0f,0x05,0x48,0x39,0xd0);
+      jcc(4,"written");die(72);label("written");end();
+    } else if (needsWrite) {
       begin("write");
       mov(8,D);mov(D,C);ref("stdout",0x48,0x8b,0x0d);
       emit(0x4c,0x8d,0x4c,0x24,40,0x48,0xc7,0x44,0x24,32,0,0,0,0);
       api("WriteFile");emit(0x85,0xc0);jcc(5,"written");die(72);label("written");end();
     }
+    runtime.finish();
 
     // Relax near branches whose target fits in a signed byte. Rebase all
     // code references and unwind ranges after compacting the instruction stream.
@@ -303,10 +382,10 @@ const NOAExe = (() => {
       for(const f of pending) fixups.push({at:map[f.at],target:f.target});
       stats.shortJumps=small.length;
     }
-    const file=pe.link({code,labels,fixups,strings,frames,needsArgs});
+    const file=(linux?elf:pe).link({code,labels,fixups,strings,frames,needsArgs,imports,Bytes:pe.Bytes});
     let raw="";
     for(let i=0;i<file.length;i+=16384) raw+=String.fromCharCode(...file.subarray(i,i+16384));
-    return {target:"windows-x64",format:"PE32+",optimized:optimize,codeBytes:code.size,
+    return {target,format:linux?"ELF64":"PE32+",optimized:optimize,codeBytes:code.size,
       fileBytes:file.length,functions:[...table.keys()],stats,exeBase64:btoa(raw)};
   }
   return {compile};

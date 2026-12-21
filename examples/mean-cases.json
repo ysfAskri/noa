@@ -1,0 +1,7 @@
+[
+  {"files":{"measures.txt":"12.5 14.75 16.25"},"expected":{"exitCode":0,"stdout":"14.5\r\n","files":{"mean.txt":"14.5\n"}}},
+  {"files":{"measures.txt":"-2 0 3.5"},"expected":{"files":{"mean.txt":"0.5\n"}}},
+  {"files":{"measures.txt":""},"expected":{"exitCode":1,"files":{}}},
+  {"files":{"measures.txt":"12.5 invalid"},"expected":{"error":"NUMBER","exitCode":78}},
+  {"files":{},"expected":{"error":"FILE","exitCode":77}}
+]

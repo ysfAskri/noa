@@ -1,0 +1,6 @@
+fn main() {
+  let data = read_file("input.bin");
+  write_file("copy.bin", data);
+  print(len(data));
+  free(data);
+}

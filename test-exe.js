@@ -3,11 +3,12 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),os=require("node:os");
 const {spawnSync}=require("node:child_process");
 const noa=require("./noa");
-const native=process.platform==="win32" && process.arch==="x64" && !process.argv.includes("--static");
+const linux=process.platform==="linux",target=linux?"linux-x64":"windows-x64";
+const native=(process.platform==="win32" || linux) && process.arch==="x64" && !process.argv.includes("--static");
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"noa-tests-"));
 const example=id=>fs.readFileSync(path.join(__dirname,"examples",id+".noa"),"utf8");
 const vm=(program,args)=>noa.request({action:"run",program,args});
-const emit=(program,optimize)=>noa.request({action:"emitExe",program,optimize});
+const emit=(program,optimize)=>noa.request({action:"emitExe",program,optimize,target});
 let binaries=0,cases=0;
 function test(program,tests) {
   const parsed=noa.request({action:"parse",program});
@@ -27,11 +28,14 @@ function test(program,tests) {
     assert.deepEqual(report,emit(JSON.parse(JSON.stringify(parsed.program)),opt));
     const bytes=Buffer.from(report.exeBase64,"base64");
     assert.equal(bytes.length,report.fileBytes);
-    assert.equal(bytes.readUInt16LE(132),0x8664);
-    assert.equal(bytes.readUInt16LE(150)&0x2000,0);
+    if(linux) assert.equal(bytes.readUInt16LE(18),62);
+    else {
+      assert.equal(bytes.readUInt16LE(132),0x8664);
+      assert.equal(bytes.readUInt16LE(150)&0x2000,0);
+    }
     const file=path.join(dir,"program"+(++binaries)+".exe");
     if (!native) continue;
-    fs.writeFileSync(file,bytes,{flag:"wx"});
+    fs.writeFileSync(file,bytes,{flag:"wx",mode:0o755});
     for(const result of results) {
       const r=spawnSync(file,result.args.map(String),{timeout:5000,encoding:"utf8",windowsHide:true});
       if(r.error) throw r.error;
@@ -82,7 +86,7 @@ try {
     "fn main(x){}","fn f(){}","fn main(){return nope(1);}","fn main(){print(2)}",
     "fn main(){let x:f32=1;}","fn main(){let a=1; print(a[0]);}","fn main(){arg(65);}","fn main(){arg(1+2);}"])
     for(const opt of [true,false]) assert.equal(emit(invalid,opt).ok,false,invalid);
-  console.log(binaries+" executable images verified, "+cases+" native Windows runs, optimizer and diagnostics OK");
+  console.log(binaries+" executable images verified, "+cases+" native "+target+" runs, optimizer and diagnostics OK");
 } finally {
   for(const name of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir,name));
   fs.rmdirSync(dir);

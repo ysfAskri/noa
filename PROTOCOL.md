@@ -1,12 +1,80 @@
-# NØA 0.4 agent protocol
+# NØA 0.5 · Agent protocol
 
-Call `require("./noa").request(message)` or send one UTF-8 JSON object to `node cli.js` on stdin. The CLI writes one JSON object. No state persists across requests. Pass the returned `program` into the next request.
+Call `require("./noa").request(message)` or send one UTF-8 JSON object to `node cli.js` on stdin. The CLI writes one JSON response. Each structured request is independent. Pass the returned program into the next request.
+
+| CLI status | Response | How to proceed |
+| --- | --- | --- |
+| 0 | `ok:true` and no failed comparison | Read the result |
+| 1 | `ok:false` with `error` | Inspect the code, location and other fields |
+| 2 | `ok:true, pass:false` | Inspect failing cases and resubmit |
+
+## Structured programs
+
+Send source text or an object containing `functions`. Start with `{"action":"describe"}` and read `structured` for valid operations, forms, limits and examples. The [language guide](LANGUAGE.md) defines their meaning. For a complete two-target request see [agent.json](examples/agent.json).
+
+| Action | Required fields | Optional fields | Successful result besides `ok` |
+| --- | --- | --- | --- |
+| describe | — | — | version, requests, structured, graph instructions and examples |
+| parse | program (source text) | — | program in JSON form |
+| check | program | allowFiles | type, functions, effects |
+| run | program | args, files | backend, stdout, exitCode, value, files when written |
+| verify | program, cases | — | pass, results, effects |
+| compile | program, cases | targets, optimize, allowFiles | pass, results, effects, artifacts |
+| emitExe | program | target, optimize | exeBase64, format, target, optimized, codeBytes, fileBytes, functions, stats |
+
+### 1. Declare the task
+
+This example doubles the first reading. A missing input is an expected failure. The request fits on stdin as shown.
+
+```json
+{
+  "action": "compile",
+  "targets": ["windows-x64", "linux-x64"],
+  "allowFiles": {"reads": ["in.txt"], "writes": ["out.txt"]},
+  "program": {
+    "functions": {
+      "main": {
+        "params": [],
+        "body": [
+          ["read_numbers", "values", "in.txt"],
+          ["write_file", "out.txt", ["mul", ["at", "values", 0], 2]],
+          ["return", 0]
+        ]
+      }
+    }
+  },
+  "cases": [
+    {"files": {"in.txt": "1.25"}, "expected": {"exitCode": 0, "files": {"out.txt": "2.5"}}},
+    {"files": {}, "expected": {"error": "FILE", "exitCode": 77}}
+  ]
+}
+```
+
+`check` and `compile` inspect every function before optimization, including unused functions and untaken branches. `effects` contains deduplicated `reads`, `writes` and `appends`. The host can set `allowFiles` to a subset of those operation names with lists of exact paths. Missing groups allow nothing. An empty object rejects all file effects. Omitting `allowFiles` skips the restriction. Unexpected paths cause `FILE_DENIED` with `operation`, `path` and `effects` before any tests or emission.
+
+The host should supply trusted expectations and file permissions independently of generated code. This check compares literal strings. It cannot resolve symlinks, aliases, case differences or real working directories. Native binaries inherit OS permissions. Use an isolated environment to run untrusted code.
+
+### 2. Run independent examples
+
+`run`, `verify` and `compile` use fresh in-memory filesystems. In `files`, map exact path strings to UTF-8 strings or byte arrays of integers from 0 to 255. Relative names are keys, so `a` and `./a` are distinct. A successful response includes only files created or changed by the program. Valid UTF-8 is returned as text, other data as byte arrays. No virtual input becomes part of a native binary.
+
+`verify` and `compile` take 1 to 64 cases. Each can include `args` and `files` and must include a nonempty `expected`. Only the fields you supply are compared. Use `stdout` with CRLF line endings, `exitCode` as a number, `value` as the signed decimal string returned by main, or `files` for the entire changed-file map. Use `"files": {}` to assert no writes. To test a runtime error use `error` with the code and optionally `exitCode`. Such a case returns the diagnostic in the result. Earlier output is omitted on a runtime error.
+
+Each result has `index` (zero-based), `pass`, `actual` and `mismatch`. Failures also include `expected`. Structured type errors can carry `function` and a JSON Pointer to the statement in the program, such as `/functions/main/body/0/4/2`. Syntax errors in source text include `line` and `column`. Use these fields for automated repair.
+
+### 3. Consume the binaries
+
+`compile` validates cases in the reference interpreter. It returns `artifacts: []` when a comparison fails. It never runs native code. On success each artifact has the same fields as `emitExe`. The default targets are `windows-x64` and `linux-x64`. Pass a list with one target to request just that binary. `optimize` defaults to true. Use `Buffer.from(artifact.exeBase64, "base64")` to decode either format. Check `format` for `PE32+` or `ELF64`.
+
+`emitExe` emits one executable directly, defaults to Windows and skips tests and file policy. The local `build` CLI writes an image to a new path. `run-files` explicitly uses real files. Neither local command is available through the JSON request API.
+
+## Numeric graph actions
+
+Graphs use `nodes` and `out`. Their separate test format and execution targets are described below.
 
 | Action | Required fields | Optional fields | Successful result besides `ok` |
 | --- | --- | --- | --- |
 | describe | — | — | version, limits, requests, types, operations, examples |
-| parse | program (source text) | — | structured program |
-| emitExe | program (source or structured JSON) | optimize | exeBase64, target, codeBytes, fileBytes, functions, stats |
 | check | program | — | output type and expanded step count |
 | run | program | backend | value, backend and kernel count or native selection report |
 | emitX64 | program | variant | target, variant, available, codeBytes, format, dllBase64 |
@@ -18,12 +86,6 @@ Call `require("./noa").request(message)` or send one UTF-8 JSON object to `node 
 | synthesize | cases | maxDepth | program, tried, matchCount, matches |
 | audit | program, reference, domain | backend | pass, tested, total, optional counterexample |
 | emitC | program | — | source, contract, avx2 |
-
-An accepted request returns `ok:true`. A failed comparison returns `ok:true, pass:false` and CLI status 2. Invalid requests, compilation failures and runtime errors return `ok:false`, a structured `error` and status 1. Success has status 0. Use the error code and fields, not the localized message, to decide what to repair.
-
-## Structured programs
-
-Send a source string or a JSON object with a `functions` field. The [language guide](LANGUAGE.md) lists statement and expression forms. In this mode, `check` reports functions and return type. `run` accepts an optional `args` array and returns stdout, exitCode and a decimal string value. `emitExe` returns the complete PE image. The API never launches the executable. The remaining graph-only actions use the earlier format below.
 
 ## Graph representation
 

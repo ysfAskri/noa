@@ -1,26 +1,46 @@
 # NØA · Un langage de programmation pour les agents IA
 
-NØA 0.4 compile un programme texte ou JSON en application console autonome pour Windows x64. Le compilateur est écrit en JavaScript. Il génère les instructions machine et construit le fichier Windows directement, sans passer par le C.
+**Un agent peut envoyer un programme, ses tests et la liste des fichiers autorisés dans une seule requête JSON.** NØA 0.5 vérifie le programme, exécute chaque cas sur des fichiers virtuels indépendants et renvoie les exécutables Windows et Linux si tous les tests passent.
 
-[Ouvrir l’atelier hors ligne](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Protocole des agents](PROTOCOL.md) · [Mesures de performance](BENCHMARKS.md)
+[Atelier hors ligne](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Exemple pour agent](examples/agent.json) · [Protocole](PROTOCOL.md) · [Guide du langage](LANGUAGE.md)
 
-## Créer un exécutable
+## Essayer la moyenne de trois mesures
 
-Ouvrez **Programmes** dans l’atelier. Changez l’argument de 4 à 8 et cliquez sur **Prévisualiser**. Le résultat passe de 20 à 120. **Compiler en .exe** télécharge le programme. Lancez-le depuis un terminal Windows x64 pour lire sa sortie.
+Téléchargez `NOA.html` et ouvrez-le dans un navigateur. Le premier programme lit les valeurs `12.5 14.75 16.25` dans le fichier virtuel `measures.txt`, calcule leur moyenne et écrit `14.5` dans `mean.txt`. Changez les mesures, puis cliquez sur **Prévisualiser**.
 
-Depuis le dépôt avec Node.js 22 ou plus récent, vous pouvez également lancer ces commandes.
+**Voir le JSON** affiche les instructions que peut générer un agent. **Requête pour agent** télécharge une requête `compile` pour la cible sélectionnée. Elle contient les données virtuelles et reprend la sortie observée comme test de régression. Relisez les résultats et les accès proposés avant de les confier à un agent.
+
+À la racine du dépôt, avec Node.js 22 ou plus récent, lancez la [requête complète](examples/agent.json) en PowerShell.
 
 ```powershell
-node cli.js build examples/energy.noa energy.exe
-.\energy.exe 4
-.\energy.exe 8
+Get-Content -Raw examples/agent.json | node cli.js
 ```
 
-L’exécutable fonctionne sans Node.js ni Python. Pour désactiver les optimisations, ajoutez `O0` après un nouveau nom de fichier de sortie. Le compilateur refuse d’écraser un fichier existant.
+Sous Linux, utilisez `node cli.js < examples/agent.json`. Le programme, les tests et la réponse sont en JSON. Le champ `artifacts` contient les deux exécutables encodés en base64. Remplacez `14.5` par `15` dans la sortie attendue du premier cas. NØA indique le champ en échec, la valeur attendue et celle obtenue, puis renvoie une liste vide d’exécutables.
 
-Les programmes acceptent les fonctions récursives, les entiers signés de 8 à 64 bits, les tableaux locaux, les conditions, les boucles `for` et `while`, `break` et `continue`. Les bornes supérieures sont exclues. Consultez [le guide du langage](LANGUAGE.md) et les [exemples](examples).
+| Action | Utilité pour l’agent |
+| --- | --- |
+| `describe` | Découvrir les types, les instructions, les limites et les erreurs |
+| `check` | Vérifier les types et recenser les lectures, écritures et ajouts |
+| `run` | Exécuter un programme avec des fichiers virtuels |
+| `verify` | Comparer chaque résultat aux attentes et localiser un écart |
+| `compile` | Vérifier les cas puis produire les exécutables demandés |
 
-Le niveau O2 par défaut simplifie les expressions, supprime les blocs inaccessibles, intègre de petits appels, attribue des registres aux variables et raccourcit les sauts. Ces optimisations sont réalisées à la compilation. Les mesures de variantes décrites ci-dessous concernent les DLL des graphes numériques.
+Un outil qui pilote l’agent peut fixer `allowFiles` pour `check` et `compile`. Toute opération sur un chemin absent de la liste de l’opération entraîne `FILE_DENIED`. Une liste vide par défaut pour chaque opération omise permet de bloquer tous les accès avec `{}`. Ce contrôle porte sur les chemins écrits dans le programme. Il faut isoler les exécutables non fiables au moment de les lancer.
+
+## Compiler pour Windows et Linux
+
+```sh
+node cli.js verify examples/mean.noa examples/mean-cases.json
+node cli.js build examples/mean.noa mean.exe
+node cli.js build examples/mean.noa mean.elf
+```
+
+Placez l’exécutable et une copie de [measures.txt](examples/measures.txt) dans un nouveau dossier. Depuis ce dossier, lancez `.\mean.exe` sur Windows x64 ou `./mean.elf` sur Linux x86-64 avec glibc. Le programme **crée ou remplace le fichier réel `mean.txt`**. Le mode `run-files` de la ligne de commande travaille lui aussi sur le disque. Les fichiers virtuels de la prévisualisation restent en mémoire.
+
+Le compilateur écrit en JavaScript génère directement les instructions x86-64 et les fichiers PE32+ ou ELF64. Il fonctionne sans compilation intermédiaire en C. Les exécutables utilisent les bibliothèques système pour la mémoire, les fichiers et les conversions décimales. L’option `O0` désactive les optimisations de compilation.
+
+La version 0.5 ajoute les nombres flottants `f64`, les [tableaux dynamiques](examples/heap.noa) avec `alloc`, `alloc_f64`, `bytes`, `resize` et `free`, ainsi que [la lecture et l’écriture binaires](examples/copy.noa). NØA libère aussi les tableaux à la sortie du bloc. Un fichier d’entrée peut atteindre 1 Mio et un tableau dynamique 1 048 576 éléments.
 
 ## Compiler un graphe en DLL
 
@@ -74,6 +94,7 @@ Chaque ligne de `nodes` indique l’identifiant, l’opération et ses arguments
 ```sh
 node test.js
 node test-exe.js
+node test-v5.js
 node test-x64.js
 node benchmark-x64.js
 node benchmark.js
@@ -81,7 +102,7 @@ node cli.js run examples/composed.json wasm
 node build.js
 ```
 
-Le moteur de référence exécute du JavaScript. Le second moteur génère du WebAssembly pour certaines réductions de listes. Le compilateur x64 produit directement les instructions dans une DLL. L’exporteur C reste disponible séparément.
+Le moteur de référence exécute du JavaScript. Le second moteur génère du WebAssembly pour certaines réductions de listes. Pour les graphes compatibles, le compilateur x64 produit directement les instructions dans une DLL. L’exporteur C reste disponible séparément.
 
 Sur notre test de somme des carrés pairs à 4 096 valeurs, le code AVX2 a pris 555 ns contre 4 125 ns pour la variante scalaire de NØA. Ces mesures concernent la boucle de calcul seule et dépendent du processeur.
 

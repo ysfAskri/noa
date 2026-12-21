@@ -13,10 +13,10 @@ const examples = [
 const app = read("app.js")
   .replace("/*EXAMPLES*/", () => JSON.stringify(examples))
   .replace("/*TRAINING*/", () => JSON.stringify(require("./examples/learn.json")));
-const samples = Object.fromEntries(["energy","fib","gcd","sort","fizzbuzz"].map(id =>
+const samples = Object.fromEntries(["mean","heap","copy","energy","fib","gcd","sort","fizzbuzz"].map(id =>
   [id,read("examples/"+id+".noa")]));
 const studio = read("studio.js").replace("/*PROGRAMS*/", () => JSON.stringify(samples).replaceAll("<","\\u003c"));
 const html = read("template.html")
-  .replace("/*CORE*/", () => ["wasm.js","native.js","x64.js","program.js","pe.js","exe.js","noa.js"].map(read).join("\n"))
+  .replace("/*CORE*/", () => ["wasm.js","native.js","x64.js","program.js","pe.js","elf.js","system.js","exe.js","noa.js"].map(read).join("\n"))
   .replace("/*APP*/", () => app+"\n"+studio);
 fs.writeFileSync(path.join(__dirname,"NOA.html"),html);

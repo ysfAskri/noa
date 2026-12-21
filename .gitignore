@@ -1,6 +1,7 @@
 .noa-cache/
 *.dll
 *.exe
+*.elf
 *.pdb
 __pycache__/
 generated.h
