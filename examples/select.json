@@ -1,0 +1,19 @@
+{
+  "action": "select",
+  "repair": true,
+  "allowFiles": {},
+  "candidates": [
+    {"name": "loop", "program": "@n:=arg(0);s:=0;for i:1..n+1{s+=i}^s"},
+    {"name": "formula", "program": "@n:=arg(0);^n*(n-1)/2"},
+    {"name": "square", "program": "@n:=arg(0);^n*n"}
+  ],
+  "cases": [
+    {"args": [0], "expected": {"value": "0"}},
+    {"args": [4], "expected": {"value": "10"}},
+    {"args": [2048], "expected": {"value": "2098176"}}
+  ],
+  "holdout": [
+    {"args": [7], "expected": {"value": "28"}},
+    {"args": [1024], "expected": {"value": "524800"}}
+  ]
+}

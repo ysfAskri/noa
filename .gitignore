@@ -1,4 +1,5 @@
 .noa-cache/
+node_modules/
 *.dll
 *.exe
 *.elf

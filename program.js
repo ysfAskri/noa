@@ -20,13 +20,15 @@ const NOAProgram = (() => {
     }
     let pos=0;
     const peek = () => tokens[pos]?.value;
-    function syntax(message) {
-      const prefix=source.slice(0,tokens[pos]?.at ?? source.length);
+    function syntax(message,expected) {
+      const offset=tokens[pos]?.at ?? source.length;
+      const prefix=source.slice(0,offset);
       const line=prefix.split("\n").length,column=prefix.length-prefix.lastIndexOf("\n");
-      fail("SYNTAX",message+" ("+line+","+column+")",{line,column});
+      fail("SYNTAX",message+" ("+line+","+column+")",{line,column,offset,expected});
     }
     function take(s) { if (peek()===s) { pos++; return true; } return false; }
-    function expect(s) { if (!take(s)) syntax("Attendu : "+s); }
+    function expect(s) { if (!take(s)) syntax("Attendu : "+s,s); }
+    const compact=take("@");
     function name() {
       if (!valid(peek())) syntax("Identifiant attendu");
       return tokens[pos++].value;
@@ -66,19 +68,22 @@ const NOAProgram = (() => {
       }
       return x;
     }
-    function block() {
-      const rows=[]; expect("{");
-      while (!take("}")) {
+    function block(implicit=false) {
+      const rows=[]; if(!implicit) expect("{");
+      while (implicit ? pos<tokens.length : !take("}")) {
+        if(peek()===undefined) syntax("Bloc non fermé","}");
         if (take("if")) {
           const cond=expr(),yes=block();
           rows.push(["if",cond,yes,take("else")?block():[]]);
         } else if (take("while")) rows.push(["while",expr(),block()]);
         else if (take("for")) {
-          const id=name(); expect("in"); const start=expr(); expect("..");
+          const id=name(); if(!(compact && take(":"))) expect("in"); const start=expr(); expect("..");
           rows.push(["for",id,start,expr(),block()]);
         } else {
-          if (take("let")) {
-            const id=name(), type=take(":") ? name() : "auto";
+          const next=tokens[pos+1]?.value;
+          const short=compact && valid(peek()) && next===":" && tokens[pos+2]?.value==="=";
+          if (short || take("let")) {
+            const id=name(), type=take(":") && !short ? name() : "auto";
             expect("=");
             if (["alloc","alloc_f64","bytes","read_file","read_numbers"].includes(peek())) {
               if (type!=="auto") syntax("Le constructeur détermine le type du tableau");
@@ -98,7 +103,7 @@ const NOAProgram = (() => {
             const op=name();expect("(");const path=string();expect(",");
             const data=peek()?.startsWith('"')?["string",string()]:expr();
             rows.push([op,path,data]);expect(")");
-          } else if (take("return")) rows.push(["return",expr()]);
+          } else if (take("return") || (compact && take("^"))) rows.push(["return",expr()]);
           else if (peek()==="break" || peek()==="continue") rows.push([tokens[pos++].value]);
           else if (take("print")) {
             expect("(");
@@ -109,21 +114,27 @@ const NOAProgram = (() => {
           } else if (tokens[pos+1]?.value==="[") {
             const id=name();expect("[");const index=expr();expect("]");expect("=");
             rows.push(["put",id,index,expr()]);
+          } else if (compact && valid(peek()) && ["+","-","*","/","%"].includes(next) && tokens[pos+2]?.value==="=") {
+            const id=name();pos+=2;rows.push(["set",id,[ops[next][0],id,expr()]]);
           } else if (tokens[pos+1]?.value==="=") {
             const id=name(); expect("="); rows.push(["set",id,expr()]);
           } else rows.push(["do",expr()]);
-          expect(";");
+          if(!(compact && (peek()==="}" || peek()===undefined))) expect(";");
         }
       }
       return rows;
     }
     const functions=Object.create(null);
-    while (pos<tokens.length) {
+    while (pos<tokens.length && (!compact || peek()==="fn")) {
       expect("fn"); const id=name();
       if (Object.hasOwn(functions,id)) syntax("Fonction répétée : "+id);
       const params=args(()=>{const p=name();return take(":")?[p,name()]:p;});
       const returns=take(":")?name():"i64";
       functions[id]={params,returns,body:block()};
+    }
+    if(compact) {
+      if(Object.hasOwn(functions,"main")) syntax("Le bloc principal est implicite après @");
+      functions.main={params:[],returns:"i64",body:block(true)};
     }
     return {functions};
   }
@@ -171,7 +182,7 @@ const NOAProgram = (() => {
     for (const [id,f] of entries) {
       const fn=table.get(id), scopes=[new Map()];
       let pointer="/functions/"+id+"/params";
-      function bad(message) { fail("COMPILE",id+" · "+message,{function:id,pointer}); }
+      function bad(message,extra={}) { fail("COMPILE",id+" · "+message,{function:id,pointer,...extra}); }
       function declare(name,type="i64") {
         const scope=scopes.at(-1);
         if (!valid(name) || scope.has(name) || !["i8","i16","i32","i64","f64"].includes(type))
@@ -187,7 +198,8 @@ const NOAProgram = (() => {
           if (array!==(typeof value==="object")) bad("Type incompatible : "+name);
           return value;
         }
-        bad("Variable inconnue : "+name);
+        bad("Variable inconnue : "+name,{unknown:name,available:[...new Set(scopes.flatMap(s=>
+          [...s].filter(([,v])=>array===(typeof v==="object")).map(([k])=>k)))]});
       }
       for(const p of f.params) {
         if (Array.isArray(p) && p.length!==2) bad("Paramètre invalide");
@@ -232,7 +244,7 @@ const NOAProgram = (() => {
           return ["arg",Number(slot),integer(sub(x.length===3?b:0))];
         }
         const unary=op==="neg" || op==="not";
-        if (unary ? x.length!==2 : !binary.has(op) || x.length!==3) bad("Expression invalide : "+op);
+        if (unary ? x.length!==2 : !binary.has(op) || x.length!==3) bad("Expression invalide : "+op,{operator:op});
         const l=sub(a),r=unary?undefined:sub(b);
         if (floating(l) || floating(r)) {
           if (op==="mod") bad("Le reste exige deux entiers");
@@ -267,7 +279,7 @@ const NOAProgram = (() => {
             alloc:[3],alloc_f64:[3],bytes:[3],read_file:[3],read_numbers:[3],free:[2],resize:[3],
             write_file:[3],append_file:[3],return:[2],print:[2],text:[2],do:[2]};
           if (!Object.hasOwn(arity,op) || typeof op!=="string" || !arity[op].includes(row.length))
-            bad("Instruction inconnue ou nombre d’arguments incorrect");
+            bad("Instruction inconnue ou nombre d’arguments incorrect",{instruction:op});
           const put = s => { if (!stopped) out.push(s); };
           if (["alloc","alloc_f64","bytes","read_file","read_numbers"].includes(op)) {
             if (!valid(a) || scopes.at(-1).has(a) || fn.cells+2>192) bad("Tableau dynamique invalide");
@@ -415,7 +427,9 @@ const NOAProgram = (() => {
   // The default preview uses an in-memory filesystem. Only the explicit
   // run-files CLI can provide a host adapter; JSON requests cannot enable it.
   function run(source,args=[],files={},host=null) {
-    const {table}=prepare(source,false);
+    return runPrepared(prepare(source,false),args,files,host);
+  }
+  function runPrepared({table},args=[],files={},host=null) {
     if (!Array.isArray(args)) fail("ARGS","Liste d’arguments attendue");
     const utf8=new TextEncoder(),disk=new Map(),outputs=new Set();
     const ioError=path=>fail("FILE","Erreur de fichier : "+path,{exitCode:77,path});
@@ -593,6 +607,6 @@ const NOAProgram = (() => {
     }));
     return report;
   }
-  return {parse,prepare,run};
+  return {parse,prepare,run,runPrepared};
 })();
 if (typeof module!=="undefined") module.exports=NOAProgram;

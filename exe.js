@@ -6,7 +6,7 @@ const NOAExe = (() => {
   const system=typeof module!=="undefined"?require("./system"):NOASystem;
   const comparisons={eq:4,ne:5,lt:12,ge:13,le:14,gt:15};
   const A=0,C=1,D=2,T=10;
-  function compile(source,optimize=true,target="windows-x64") {
+  function compile(source,optimize=true,target="windows-x64",benchmark=false) {
     if (!["windows-x64","linux-x64"].includes(target))
       throw Object.assign(Error("Cible inconnue"),{code:"TARGET",target});
     const linux=target==="linux-x64",imports=new Set();
@@ -287,6 +287,7 @@ const NOAExe = (() => {
       }
       call("entry");emit(0x0f,0x0b);
     }
+    if(benchmark) needsNumber=needsWrite=true;
     begin("entry");
     runtime.init();
     if (needsWrite && !linux) {
@@ -296,7 +297,45 @@ const NOAExe = (() => {
       api("GetCommandLineW");mov(C,A);ref("argc",0x48,0x8d,0x15);
       api("CommandLineToArgvW");ref("argv",0x48,0x89,0x05);
     }
-    call("fn:main");mov(C,A);exit();end();
+    if(benchmark) {
+      // Private benchmark entry. Only the explicit local CLI can launch it.
+      // Time repeated calls inside the process, excluding the loader and output.
+      // Print clock frequency, reference value and seven (batch,ticks) pairs.
+      if(linux) imm(A,1000000000n);
+      else {
+        emit(0x48,0x8d,0x4c,0x24,40);api("QueryPerformanceFrequency");
+        stack(A,40,true);
+      }
+      stack(A,40,false);mov(C,A);call("number");
+      call("fn:main");mov(15,A);mov(C,A);call("number");
+      imm(A,7n);stack(A,48,false);imm(12,1n);
+      label("sample");mov(13,12);call("stamp");mov(14,A);
+      label("repeat");call("fn:main");
+      emit(0x4c,0x39,0xf8);jcc(4,"consistent");die(79);
+      label("consistent");emit(0x49,0xff,0xcd);jcc(5,"repeat");
+      call("stamp");emit(0x4c,0x29,0xf0); // elapsed = end - r14
+      emit(0x4c,0x69,0xd0);code.u32(1000);
+      emit(0x4c,0x3b,0x54,0x24,40);jcc(3,"measured"); // at least 1 ms
+      emit(0x49,0x81,0xfc);code.u32(65536);jcc(3,"measured");
+      emit(0x49,0xd1,0xe4);jump("sample");
+      label("measured");stack(A,56,false);
+      mov(C,12);call("number");stack(C,56,true);call("number");
+      emit(0x48,0xff,0x4c,0x24,48);jcc(5,"sample");die(0);end(64);
+      begin("stamp");
+      if(linux) {
+        // clock_gettime(CLOCK_MONOTONIC, &timespec)
+        imm(A,228n);imm(7,1n);emit(0x48,0x8d,0x74,0x24,40,0x0f,0x05);
+        emit(0x48,0x85,0xc0);jcc(4,"clockOK");die(80);label("clockOK");
+        emit(0x48,0x69,0x44,0x24,40);code.u32(1000000000);
+        emit(0x48,0x03,0x44,0x24,48);
+      } else {
+        emit(0x48,0x8d,0x4c,0x24,40);api("QueryPerformanceCounter");
+        stack(A,40,true);
+      }
+      end(56);
+    } else {
+      call("fn:main");mov(C,A);exit();end();
+    }
 
     if (needsArgs) {
       begin("arg");
@@ -382,7 +421,7 @@ const NOAExe = (() => {
       for(const f of pending) fixups.push({at:map[f.at],target:f.target});
       stats.shortJumps=small.length;
     }
-    const file=(linux?elf:pe).link({code,labels,fixups,strings,frames,needsArgs,imports,Bytes:pe.Bytes});
+    const file=(linux?elf:pe).link({code,labels,fixups,strings,frames,needsArgs,imports,benchmark,Bytes:pe.Bytes});
     let raw="";
     for(let i=0;i<file.length;i+=16384) raw+=String.fromCharCode(...file.subarray(i,i+16384));
     return {target,format:linux?"ELF64":"PE32+",optimized:optimize,codeBytes:code.size,

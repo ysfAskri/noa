@@ -1,5 +1,50 @@
 # NØA measurements
 
+## 0.6 · Program token counts
+
+Use an optional development dependency in a fresh checkout. The compiler and the offline playground do not load this package.
+
+```sh
+npm install --no-save --package-lock=false --ignore-scripts gpt-tokenizer@3.4.0
+node benchmark-tokens.js
+```
+
+The [counting script](benchmark-tokens.js) applies `o200k_base` independently to each example. Source uses LF and trimmed outer whitespace. JSON uses `JSON.stringify(parse(source))` without indentation. Compact uses the short source regenerated from that same tree. No instructions, chat framing, test cases or response envelopes enter the counts. Handwritten JSON may be shorter than the parser's expanded tree.
+
+| File | Minified JSON | Formatted source | Compact |
+| --- | ---: | ---: | ---: |
+| copy.noa | 49 | 33 | 24 |
+| energy.noa | 184 | 90 | 56 |
+| fib.noa | 188 | 91 | 63 |
+| fizzbuzz.noa | 170 | 89 | 59 |
+| gcd.noa | 159 | 79 | 50 |
+| heap.noa | 160 | 96 | 64 |
+| mean.noa | 200 | 123 | 85 |
+| sort.noa | 264 | 138 | 96 |
+| **Total** | **1,374** | **739** | **497** |
+
+The compact programs used **63.8% fewer tokens than minified JSON** and **32.7% fewer than formatted source** here. Other models, encodings and programs will differ. `node test-v6.js --static` compares both spellings byte for byte on Windows and Linux targets at O0 and O2.
+
+## 0.6 · Selecting a numerical solution
+
+```sh
+node cli.js select examples/select.json
+node cli.js select examples/select.json --native
+```
+
+The [sample job](examples/select.json) sums integers from 1 through n. It times n = 0, 4 and 2,048, and reserves 7 and 1,024 for validation. For the formula, a single operator edit replaces `n-1` with `n+1`. The square is rejected. The following values come from one recorded run of each native target on the same host. [Raw samples, batch sizes and edit history](measurements-0.6.json).
+
+| Host | Formula, ns per suite | Loop, ns per suite | Selected |
+| --- | ---: | ---: | --- |
+| Windows x64 | 18.10 | 1,902.98 | Formula |
+| Linux x86-64 in Docker | 19.62 | 1,562.18 | Formula |
+
+The [native runner](measure-program.js) builds an O2 executable with a timing entry point. For each input it first calls main and records its full signed return value. Every timed call is compared to that reference. The runner compares the reference with the expected value. The harness doubles batch size until a sample lasts at least 1 ms or reaches 65,536 calls. Windows uses QueryPerformanceCounter and Linux uses CLOCK_MONOTONIC. Argument parsing inside the program, loop overhead and result checks are included. Launch, compilation and reporting are excluded.
+
+The runner divides each batch time by its call count, sums the per-input times by round, then takes the median of seven totals. Only ordinary test inputs contribute. Close results may reverse due to scheduling noise. Rates are specific to this workload. The algorithmic difference between a closed formula and an increasing loop dominates this example. The identity can fail for negative inputs or when the signed product overflows.
+
+The browser and default CLI use [the reference interpreter](agents.js). They prepare each program once, warm up twice, calibrate batches of up to 512 suites, then rotate candidate order over seven rounds. This includes virtual file setup and interpreter overhead. Use native measurement for decisions about native deployment. The playground limits a comparison to 15 seconds.
+
 ## 0.4 · Console executable optimization
 
 Run `node benchmark-exe.js` on Windows x64. This compiles [energy.noa](examples/energy.noa) twice and starts each executable with a limit of 50,000,000. Each output is checked against the exact sum of squares formula wrapped to signed 64 bits. Both produced `6960524115266225536`.

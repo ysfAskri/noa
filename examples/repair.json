@@ -1,0 +1,13 @@
+{
+  "action": "repair",
+  "program": "@n:=arg(0);s:=0;for i:1..n{s+=i}^s",
+  "allowFiles": {},
+  "cases": [
+    {"args": [1], "expected": {"value": "1"}},
+    {"args": [4], "expected": {"value": "10"}}
+  ],
+  "holdout": [
+    {"args": [0], "expected": {"value": "0"}},
+    {"args": [8], "expected": {"value": "36"}}
+  ]
+}

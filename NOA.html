@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NØA 0.5 · Langage de programmation pour les agents IA</title>
+<title>NØA 0.6 · Langage de programmation pour les agents IA</title>
 <style>
 *{box-sizing:border-box}
 :root{--accent:#6745db;--ink:#1d2036;--sub:#626b82;--line:#dfe1ed;--tint:#f0ecff}
@@ -129,19 +129,80 @@ footer details{border:0}
 #optimizations{line-height:1.8}
 .studioGrid .foot{font-size:13px}
 @media(max-width:900px){.studioGrid{grid-template-columns:1fr}#programSource{min-height:365px}.mode button{padding:6px 8px}}
+.agentGrid{grid-template-columns:1.04fr 1fr}
+#lab h1{font-size:25px}
+#lab .editor{background:#191c32}
+#lab .codeBox{padding:14px 20px 2px}
+#lab .codeBox label{font-weight:600;color:#d0c7fb}
+.codeBox textarea{background:#111429;color:#eae7ff;border:1px solid #3c405c;padding:12px 14px;min-height:54px;height:60px;margin-top:6px;line-height:1.5}
+#lab .editor .foot{margin-top:16px}
+#lab input{accent-color:var(--accent)}
+#lab .editor details{border-color:#34364a}
+#lab .editor summary{padding:14px 20px;color:#d3d5ec}
+#labCases{background:#101324;color:#e7e4ff;border:0;height:232px;font-size:13px;border-radius:0}
+#labStatus{max-width:100%;overflow-wrap:anywhere}
+#labResults{padding:0 20px}
+.rank{padding:16px 0;border-bottom:1px solid #ebeaf3;overflow-wrap:anywhere}
+.rank .track{height:6px;background:#edf0f7;border-radius:6px;margin:9px 0}
+.track i{display:block;height:100%;background:#a4a8c0;border-radius:6px;min-width:3px}
+.rank:first-child i{background:#6745db}
+.rank .edit{color:#17745e;background:#e6f7f1;border-radius:6px;padding:2px 8px;font-size:12px}
+.rank.reject{color:#9e3f40;border:0}
+#labWinner{padding:16px 20px;background:#f4f1ff;overflow-wrap:anywhere}
+#labCode{font-size:16px;color:#4f31ad;font-weight:bold;margin:7px 0 14px}
+.tokens{display:flex;align-items:center;gap:24px;padding:18px 22px;flex-wrap:wrap}
+.tokens strong{font-size:22px;display:block;font-variant-numeric:tabular-nums}
+.tokens .amount{border-left:1px solid var(--line);padding-left:22px}
+.tokens .saved{color:#6745db}
+#labResponse{padding:14px 18px;font-size:13px;max-height:300px;background:#f9f9ff;margin:0}
+@media(max-width:900px){.agentGrid{grid-template-columns:1fr}.tokens{gap:14px}.tokens .amount{padding-left:10px}.tokens .grow{min-width:100%}}
+@media(max-width:540px){#lab h1{font-size:21px;width:100%}.tokens{padding:14px}.tokens strong{font-size:17px}.tokens small{font-size:11px}}
 </style>
 </head>
 <body>
 <header><div class="wrap row">
   <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6547de"/><path d="M8 23V9L24 23V9" stroke="white" fill="none" stroke-width="2.5"/><g fill="white"><circle cx="8" cy="23" r="2.6"/><circle cx="24" cy="9" r="2.6"/></g></svg>
-  <b class="logo">NØA</b><span class="tag">v0.5</span>
+  <b class="logo">NØA</b><span class="tag">v0.6</span>
   <span class="muted wide">Langage de programmation pour les agents IA</span>
   <span class="grow"></span>
-  <div class="mode"><button id="showStudio" aria-pressed="true">Programmes</button><button id="showGraphs" aria-pressed="false">Graphes</button></div>
+  <div class="mode"><button id="showLab" aria-pressed="true">Agents IA</button><button id="showStudio" aria-pressed="false">Programmes</button><button id="showGraphs" aria-pressed="false">Graphes</button></div>
   <div id="graphFiles" hidden><button id="openFile">Importer</button><input hidden type="file" id="file" accept=".json">
   <button id="save">Exporter ↓</button></div>
 </div></header>
-<main class="wrap" id="studio">
+<main class="wrap" id="lab">
+  <nav class="row"><h1>Comparer les solutions</h1><span class="grow"></span>
+    <button id="labReset" class="text">Réinitialiser</button>
+    <button id="labExport">Requête JSON ↓</button><button id="labRun" class="primary">Tester et classer</button>
+  </nav>
+  <p class="muted">Exemple · Calculer la somme de 1 à n. Modifiez les programmes ou les tests pour observer les corrections et le classement.</p>
+  <div class="grid agentGrid">
+    <section class="editor">
+      <div class="bar row">Programmes candidats <span class="grow"></span><label><input id="labRepair" type="checkbox" checked> Correction automatique</label></div>
+      <div id="labCandidates"></div>
+      <div class="foot row"><span><code>@</code> commence le programme · <code>:=</code> déclare · <code>^</code> renvoie</span></div>
+      <details><summary id="caseLabel">Tests et validation · JSON</summary><textarea id="labCases" aria-label="Cas de test et de validation" spellcheck="false"></textarea></details>
+    </section>
+    <section>
+      <div class="bar row">Classement <span class="grow"></span><span class="tag" id="labStatus" role="status"></span></div>
+      <div id="labResults"></div>
+      <div id="labWinner" hidden>
+        <strong>Programme retenu</strong>
+        <pre id="labCode"></pre>
+        <div class="row"><button id="labOpen" class="primary">Ouvrir dans le compilateur →</button><button id="labSave" class="text">Enregistrer ↓</button></div>
+      </div>
+      <details id="labDetails" hidden><summary>Réponse JSON de l’agent</summary><pre id="labResponse"></pre></details>
+    </section>
+  </div>
+  <section class="tokens">
+    <div class="grow"><b>Coût en tokens des 8 exemples du dépôt</b><br><small>Mesure avec o200k_base · Programmes seuls, hors requêtes</small></div>
+    <div class="amount"><small>JSON minifié</small><strong>1 374</strong></div>
+    <div class="amount"><small>Source .noa</small><strong>739</strong></div>
+    <div class="amount saved"><small>Format @</small><strong>497</strong></div>
+    <div class="amount saved"><small>Face au JSON</small><strong>−63,8 %</strong></div>
+  </section>
+  <footer class="muted">Le navigateur mesure la médiane de 7 séries dans l’interpréteur. Les cas de validation peuvent éliminer un candidat. Leurs temps sont exclus du classement. Pour mesurer du code machine de confiance, lancez <code>node cli.js select examples/select.json --native</code>.</footer>
+</main>
+<main class="wrap" id="studio" hidden>
   <nav class="row"><h1>Compilateur</h1>
     <select id="target" aria-label="Cible de compilation"><option value="windows-x64">Windows x64</option><option value="linux-x64">Linux x64</option></select>
     <span class="grow"></span>
@@ -157,6 +218,7 @@ footer details{border:0}
     <section class="editor">
       <div class="row bar"><span id="sourceName" class="mono"></span><span class="grow"></span>
         <button id="sourceType">Voir le JSON</button>
+        <button id="shorten" class="text">Compacter @</button>
         <button id="openSource" class="text">Importer</button><input type="file" id="sourceFile" accept=".noa,.json" hidden>
         <button id="saveSource" class="text">Enregistrer ↓</button>
       </div>
@@ -248,7 +310,7 @@ footer details{border:0}
 <p>La synthèse énumère des suites de fonctions à une entrée et affiche jusqu’à 16 solutions de longueur minimale. Ajoutez des exemples pour lever les ambiguïtés. Les résultats utilisent les nombres flottants de JavaScript. Le moteur fonctionne hors ligne, sans modèle neuronal. Exportez votre programme avant de fermer la page.</p>
 </div></details>
 </footer></main>
-<script>
+<script id="core">
 "use strict";
 // Specialize a single forward loop for each supported pipeline. Only fixed
 // instruction templates reach the encoder. Input values go in linear memory.
@@ -595,13 +657,15 @@ const NOAProgram = (() => {
     }
     let pos=0;
     const peek = () => tokens[pos]?.value;
-    function syntax(message) {
-      const prefix=source.slice(0,tokens[pos]?.at ?? source.length);
+    function syntax(message,expected) {
+      const offset=tokens[pos]?.at ?? source.length;
+      const prefix=source.slice(0,offset);
       const line=prefix.split("\n").length,column=prefix.length-prefix.lastIndexOf("\n");
-      fail("SYNTAX",message+" ("+line+","+column+")",{line,column});
+      fail("SYNTAX",message+" ("+line+","+column+")",{line,column,offset,expected});
     }
     function take(s) { if (peek()===s) { pos++; return true; } return false; }
-    function expect(s) { if (!take(s)) syntax("Attendu : "+s); }
+    function expect(s) { if (!take(s)) syntax("Attendu : "+s,s); }
+    const compact=take("@");
     function name() {
       if (!valid(peek())) syntax("Identifiant attendu");
       return tokens[pos++].value;
@@ -641,19 +705,22 @@ const NOAProgram = (() => {
       }
       return x;
     }
-    function block() {
-      const rows=[]; expect("{");
-      while (!take("}")) {
+    function block(implicit=false) {
+      const rows=[]; if(!implicit) expect("{");
+      while (implicit ? pos<tokens.length : !take("}")) {
+        if(peek()===undefined) syntax("Bloc non fermé","}");
         if (take("if")) {
           const cond=expr(),yes=block();
           rows.push(["if",cond,yes,take("else")?block():[]]);
         } else if (take("while")) rows.push(["while",expr(),block()]);
         else if (take("for")) {
-          const id=name(); expect("in"); const start=expr(); expect("..");
+          const id=name(); if(!(compact && take(":"))) expect("in"); const start=expr(); expect("..");
           rows.push(["for",id,start,expr(),block()]);
         } else {
-          if (take("let")) {
-            const id=name(), type=take(":") ? name() : "auto";
+          const next=tokens[pos+1]?.value;
+          const short=compact && valid(peek()) && next===":" && tokens[pos+2]?.value==="=";
+          if (short || take("let")) {
+            const id=name(), type=take(":") && !short ? name() : "auto";
             expect("=");
             if (["alloc","alloc_f64","bytes","read_file","read_numbers"].includes(peek())) {
               if (type!=="auto") syntax("Le constructeur détermine le type du tableau");
@@ -673,7 +740,7 @@ const NOAProgram = (() => {
             const op=name();expect("(");const path=string();expect(",");
             const data=peek()?.startsWith('"')?["string",string()]:expr();
             rows.push([op,path,data]);expect(")");
-          } else if (take("return")) rows.push(["return",expr()]);
+          } else if (take("return") || (compact && take("^"))) rows.push(["return",expr()]);
           else if (peek()==="break" || peek()==="continue") rows.push([tokens[pos++].value]);
           else if (take("print")) {
             expect("(");
@@ -684,21 +751,27 @@ const NOAProgram = (() => {
           } else if (tokens[pos+1]?.value==="[") {
             const id=name();expect("[");const index=expr();expect("]");expect("=");
             rows.push(["put",id,index,expr()]);
+          } else if (compact && valid(peek()) && ["+","-","*","/","%"].includes(next) && tokens[pos+2]?.value==="=") {
+            const id=name();pos+=2;rows.push(["set",id,[ops[next][0],id,expr()]]);
           } else if (tokens[pos+1]?.value==="=") {
             const id=name(); expect("="); rows.push(["set",id,expr()]);
           } else rows.push(["do",expr()]);
-          expect(";");
+          if(!(compact && (peek()==="}" || peek()===undefined))) expect(";");
         }
       }
       return rows;
     }
     const functions=Object.create(null);
-    while (pos<tokens.length) {
+    while (pos<tokens.length && (!compact || peek()==="fn")) {
       expect("fn"); const id=name();
       if (Object.hasOwn(functions,id)) syntax("Fonction répétée : "+id);
       const params=args(()=>{const p=name();return take(":")?[p,name()]:p;});
       const returns=take(":")?name():"i64";
       functions[id]={params,returns,body:block()};
+    }
+    if(compact) {
+      if(Object.hasOwn(functions,"main")) syntax("Le bloc principal est implicite après @");
+      functions.main={params:[],returns:"i64",body:block(true)};
     }
     return {functions};
   }
@@ -746,7 +819,7 @@ const NOAProgram = (() => {
     for (const [id,f] of entries) {
       const fn=table.get(id), scopes=[new Map()];
       let pointer="/functions/"+id+"/params";
-      function bad(message) { fail("COMPILE",id+" · "+message,{function:id,pointer}); }
+      function bad(message,extra={}) { fail("COMPILE",id+" · "+message,{function:id,pointer,...extra}); }
       function declare(name,type="i64") {
         const scope=scopes.at(-1);
         if (!valid(name) || scope.has(name) || !["i8","i16","i32","i64","f64"].includes(type))
@@ -762,7 +835,8 @@ const NOAProgram = (() => {
           if (array!==(typeof value==="object")) bad("Type incompatible : "+name);
           return value;
         }
-        bad("Variable inconnue : "+name);
+        bad("Variable inconnue : "+name,{unknown:name,available:[...new Set(scopes.flatMap(s=>
+          [...s].filter(([,v])=>array===(typeof v==="object")).map(([k])=>k)))]});
       }
       for(const p of f.params) {
         if (Array.isArray(p) && p.length!==2) bad("Paramètre invalide");
@@ -807,7 +881,7 @@ const NOAProgram = (() => {
           return ["arg",Number(slot),integer(sub(x.length===3?b:0))];
         }
         const unary=op==="neg" || op==="not";
-        if (unary ? x.length!==2 : !binary.has(op) || x.length!==3) bad("Expression invalide : "+op);
+        if (unary ? x.length!==2 : !binary.has(op) || x.length!==3) bad("Expression invalide : "+op,{operator:op});
         const l=sub(a),r=unary?undefined:sub(b);
         if (floating(l) || floating(r)) {
           if (op==="mod") bad("Le reste exige deux entiers");
@@ -842,7 +916,7 @@ const NOAProgram = (() => {
             alloc:[3],alloc_f64:[3],bytes:[3],read_file:[3],read_numbers:[3],free:[2],resize:[3],
             write_file:[3],append_file:[3],return:[2],print:[2],text:[2],do:[2]};
           if (!Object.hasOwn(arity,op) || typeof op!=="string" || !arity[op].includes(row.length))
-            bad("Instruction inconnue ou nombre d’arguments incorrect");
+            bad("Instruction inconnue ou nombre d’arguments incorrect",{instruction:op});
           const put = s => { if (!stopped) out.push(s); };
           if (["alloc","alloc_f64","bytes","read_file","read_numbers"].includes(op)) {
             if (!valid(a) || scopes.at(-1).has(a) || fn.cells+2>192) bad("Tableau dynamique invalide");
@@ -990,7 +1064,9 @@ const NOAProgram = (() => {
   // The default preview uses an in-memory filesystem. Only the explicit
   // run-files CLI can provide a host adapter; JSON requests cannot enable it.
   function run(source,args=[],files={},host=null) {
-    const {table}=prepare(source,false);
+    return runPrepared(prepare(source,false),args,files,host);
+  }
+  function runPrepared({table},args=[],files={},host=null) {
     if (!Array.isArray(args)) fail("ARGS","Liste d’arguments attendue");
     const utf8=new TextEncoder(),disk=new Map(),outputs=new Set();
     const ioError=path=>fail("FILE","Erreur de fichier : "+path,{exitCode:77,path});
@@ -1168,7 +1244,7 @@ const NOAProgram = (() => {
     }));
     return report;
   }
-  return {parse,prepare,run};
+  return {parse,prepare,run,runPrepared};
 })();
 if (typeof module!=="undefined") module.exports=NOAProgram;
 
@@ -1188,7 +1264,7 @@ const NOAPE = (() => {
     zeros(n) { while(n-->0) this.emit(0); }
     string(text) { for(const b of new TextEncoder().encode(text)) this.emit(b); this.emit(0); }
   }
-  function link({code,labels,fixups,strings,frames,needsArgs,imports:runtime}) {
+  function link({code,labels,fixups,strings,frames,needsArgs,imports:runtime,benchmark}) {
     const text=4096,ro=align(text+code.size,4096);
     const constants=new Bytes(),data=new Bytes(),reloc=new Bytes(),symbols=new Map();
     for(const [name,offset] of labels) symbols.set(name,text+offset);
@@ -1212,6 +1288,7 @@ const NOAPE = (() => {
     });
     const rw=align(ro+constants.size,4096);
     const imports=[["KERNEL32.dll",["ExitProcess","GetStdHandle","WriteFile"]]];
+    if(benchmark) imports[0][1].push("QueryPerformanceFrequency","QueryPerformanceCounter");
     if (needsArgs) {
       imports[0][1].push("GetCommandLineW");
       imports.push(["SHELL32.dll",["CommandLineToArgvW"]]);
@@ -1538,7 +1615,7 @@ const NOAExe = (() => {
   const system=typeof module!=="undefined"?require("./system"):NOASystem;
   const comparisons={eq:4,ne:5,lt:12,ge:13,le:14,gt:15};
   const A=0,C=1,D=2,T=10;
-  function compile(source,optimize=true,target="windows-x64") {
+  function compile(source,optimize=true,target="windows-x64",benchmark=false) {
     if (!["windows-x64","linux-x64"].includes(target))
       throw Object.assign(Error("Cible inconnue"),{code:"TARGET",target});
     const linux=target==="linux-x64",imports=new Set();
@@ -1819,6 +1896,7 @@ const NOAExe = (() => {
       }
       call("entry");emit(0x0f,0x0b);
     }
+    if(benchmark) needsNumber=needsWrite=true;
     begin("entry");
     runtime.init();
     if (needsWrite && !linux) {
@@ -1828,7 +1906,45 @@ const NOAExe = (() => {
       api("GetCommandLineW");mov(C,A);ref("argc",0x48,0x8d,0x15);
       api("CommandLineToArgvW");ref("argv",0x48,0x89,0x05);
     }
-    call("fn:main");mov(C,A);exit();end();
+    if(benchmark) {
+      // Private benchmark entry. Only the explicit local CLI can launch it.
+      // Time repeated calls inside the process, excluding the loader and output.
+      // Print clock frequency, reference value and seven (batch,ticks) pairs.
+      if(linux) imm(A,1000000000n);
+      else {
+        emit(0x48,0x8d,0x4c,0x24,40);api("QueryPerformanceFrequency");
+        stack(A,40,true);
+      }
+      stack(A,40,false);mov(C,A);call("number");
+      call("fn:main");mov(15,A);mov(C,A);call("number");
+      imm(A,7n);stack(A,48,false);imm(12,1n);
+      label("sample");mov(13,12);call("stamp");mov(14,A);
+      label("repeat");call("fn:main");
+      emit(0x4c,0x39,0xf8);jcc(4,"consistent");die(79);
+      label("consistent");emit(0x49,0xff,0xcd);jcc(5,"repeat");
+      call("stamp");emit(0x4c,0x29,0xf0); // elapsed = end - r14
+      emit(0x4c,0x69,0xd0);code.u32(1000);
+      emit(0x4c,0x3b,0x54,0x24,40);jcc(3,"measured"); // at least 1 ms
+      emit(0x49,0x81,0xfc);code.u32(65536);jcc(3,"measured");
+      emit(0x49,0xd1,0xe4);jump("sample");
+      label("measured");stack(A,56,false);
+      mov(C,12);call("number");stack(C,56,true);call("number");
+      emit(0x48,0xff,0x4c,0x24,48);jcc(5,"sample");die(0);end(64);
+      begin("stamp");
+      if(linux) {
+        // clock_gettime(CLOCK_MONOTONIC, &timespec)
+        imm(A,228n);imm(7,1n);emit(0x48,0x8d,0x74,0x24,40,0x0f,0x05);
+        emit(0x48,0x85,0xc0);jcc(4,"clockOK");die(80);label("clockOK");
+        emit(0x48,0x69,0x44,0x24,40);code.u32(1000000000);
+        emit(0x48,0x03,0x44,0x24,48);
+      } else {
+        emit(0x48,0x8d,0x4c,0x24,40);api("QueryPerformanceCounter");
+        stack(A,40,true);
+      }
+      end(56);
+    } else {
+      call("fn:main");mov(C,A);exit();end();
+    }
 
     if (needsArgs) {
       begin("arg");
@@ -1914,7 +2030,7 @@ const NOAExe = (() => {
       for(const f of pending) fixups.push({at:map[f.at],target:f.target});
       stats.shortJumps=small.length;
     }
-    const file=(linux?elf:pe).link({code,labels,fixups,strings,frames,needsArgs,imports,Bytes:pe.Bytes});
+    const file=(linux?elf:pe).link({code,labels,fixups,strings,frames,needsArgs,imports,benchmark,Bytes:pe.Bytes});
     let raw="";
     for(let i=0;i<file.length;i+=16384) raw+=String.fromCharCode(...file.subarray(i,i+16384));
     return {target,format:linux?"ELF64":"PE32+",optimized:optimize,codeBytes:code.size,
@@ -1925,13 +2041,348 @@ const NOAExe = (() => {
 if (typeof module!=="undefined") module.exports=NOAExe;
 
 "use strict";
-// NØA 0.5 — no host code evaluation, no global registry of user operations.
+// Print the public tree, before optimization. The @ prefix is parsed by the
+// normal frontend so there is only one type checker and execution model.
+const NOACompact=(()=>{
+  const lang=typeof module!=="undefined"?require("./program"):NOAProgram;
+  const ops={or:["||",1],and:["&&",2],eq:["==",3],ne:["!=",3],lt:["<",4],le:["<=",4],
+    gt:[">",4],ge:[">=",4],add:["+",5],sub:["-",5],mul:["*",6],div:["/",6],mod:["%",6]};
+  function expr(x,prec=0) {
+    if(!Array.isArray(x)) return String(x);
+    const [op,a,b]=x;
+    if(Object.hasOwn(ops,op)) {
+      const [sign,rank]=ops[op];
+      const s=expr(a,rank)+sign+expr(b,rank+1);
+      return rank<prec?"("+s+")":s;
+    }
+    if(op==="int") return a;
+    if(op==="float") {
+      const s=Object.is(a,-0)?"-0":String(a);
+      return /[.e]/i.test(s)?s:s+".0";
+    }
+    if(op==="neg" || op==="not") return (op==="neg"?"-":"!")+expr(a,7);
+    if(op==="at") return a+"["+expr(b)+"]";
+    if(op==="call") return a+"("+x.slice(2).map(y=>expr(y)).join(",")+")";
+    return op+"("+x.slice(1).map(y=>expr(y)).join(",")+")";
+  }
+  function block(rows) {
+    return rows.map((row,i)=>{
+      const [op,a,b,c,d]=row;
+      if(op==="for") return "for "+a+":"+expr(b)+".."+expr(c)+"{"+block(d)+"}";
+      if(op==="while") return "while "+expr(a)+"{"+block(b)+"}";
+      if(op==="if") return "if "+expr(a)+"{"+block(b)+"}"+(c?.length?"else{"+block(c)+"}":"");
+      return statement(row)+(i===rows.length-1?"":";");
+    }).join("");
+  }
+  function statement([op,a,b,c]) {
+    const quote=JSON.stringify;
+    switch(op) {
+      case "let":return (c && c!=="auto"?"let "+a+":"+c+"=":a+":=")+expr(b);
+      case "set":
+        if(Array.isArray(b) && b[1]===a && ["add","sub","mul","div","mod"].includes(b[0]))
+          return a+ops[b[0]][0]+"="+expr(b[2]);
+        return a+"="+expr(b);
+      case "array":return a+":=["+b.map(x=>expr(x)).join(",")+"]";
+      case "put":return a+"["+expr(b)+"]="+expr(c);
+      case "break":case "continue":return op;
+      case "return":return "^"+expr(a);
+      case "text":return "print("+quote(a)+")";
+      case "print":return "print("+expr(a)+")";
+      case "do":return "("+expr(a)+")";
+      case "alloc":case "alloc_f64":case "bytes":return a+":="+op+"("+expr(b)+")";
+      case "read_file":case "read_numbers":return a+":="+op+"("+quote(b)+")";
+      case "write_file":case "append_file":
+        return op+"("+quote(a)+","+(Array.isArray(b)&&b[0]==="string"?quote(b[1]):expr(b))+")";
+      case "free":return "free("+a+")";
+      case "resize":return "resize("+a+","+expr(b)+")";
+      default:throw Error("Instruction non représentable");
+    }
+  }
+  // Normalize signed literals because '-' is a unary operation in text.
+  function shape(plan) {
+    return JSON.stringify([...plan.table].sort(([a],[b])=>a<b?-1:a>b?1:0),(_,v)=>{
+      if(typeof v==="bigint") return ["integer",String(v)];
+      if(Array.isArray(v) && v[0]==="neg" && typeof v[1]==="bigint")
+        return ["integer",String(BigInt.asIntN(64,-v[1]))];
+      if(Array.isArray(v) && v[0]==="fneg" && v[1]?.[0]==="float")
+        return ["float",-v[1][1]];
+      return Object.is(v,-0)?"-0.0":v;
+    });
+  }
+  function compact(source) {
+    const p=typeof source==="string"?lang.parse(source):source;
+    const before=lang.prepare(p,false);
+    let program="@";
+    for(const [name,fn] of Object.entries(p.functions)) {
+      if(name==="main") continue;
+      const params=fn.params.map(v=>Array.isArray(v)?v.join(":"):v).join(",");
+      program+="fn "+name+"("+params+")"+(fn.returns==="f64"?":f64":"")+"{"+block(fn.body)+"}";
+    }
+    program+=block(p.functions.main.body);
+    if(shape(before)!==shape(lang.prepare(program,false)))
+      throw Object.assign(Error("La forme courte changerait le programme"),{code:"COMPACT"});
+    const bytes=s=>new TextEncoder().encode(s).length;
+    return {program,bytes:bytes(program),inputBytes:bytes(typeof source==="string"?source:JSON.stringify(source))};
+  }
+  return {compact};
+})();
+if(typeof module!=="undefined") module.exports=NOACompact;
+
+"use strict";
+// Bounded, deterministic edits to the public syntax tree. The search never
+// reads a desired value to construct a patch, or edits a path or test case.
+function NOAAgents({lang,compact,verify,fail,record,exe}) {
+  const groups=[["add","sub","mul","div","mod"],["eq","ne","lt","le","gt","ge"],["and","or"]];
+  const bin=groups.flat();
+  function near(a,b) {
+    if(typeof a!=="string" || a===b || Math.abs(a.length-b.length)>1) return false;
+    if(a.length>b.length) [a,b]=[b,a];
+    let i=0;
+    while(i<a.length && a[i]===b[i]) i++;
+    if(a.length!==b.length) return a.slice(i)===b.slice(i+1);
+    return a.slice(i+1)===b.slice(i+1) ||
+      (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+  }
+  function* mutations(p,error) {
+    const edits=(path,before,after,kind)=>({path,before,after,kind});
+    function* name(id,path) {
+      if(error?.unknown===id) for(const to of error.available)
+        if(near(id,to)) yield edits(path,id,to,"name");
+    }
+    function* expr(x,path) {
+      if(typeof x==="string") {yield* name(x,path);return;}
+      if(!error && (Number.isSafeInteger(x) || (Array.isArray(x) && x[0]==="int" && /^-?\d{1,20}$/.test(x[1])))) {
+        const n=BigInt(Array.isArray(x)?x[1]:x);
+        for(const y of [n+1n,n-1n]) yield edits(path,x,["int",String(y)],"integer");
+      }
+      if(!Array.isArray(x)) return;
+      const [op,a]=x;
+      if(error && op===error.operator && x.length===3)
+        for(const to of bin) if(near(op,to)) yield edits(path+"/0",op,to,"spelling");
+      if(!error && bin.includes(op)) {
+        for(const to of groups.find(g=>g.includes(op))) if(to!==op)
+          yield edits(path+"/0",op,to,"operator");
+      }
+      if(op==="at" || op==="len") yield* name(a,path+"/1");
+      if(op==="call" && error) for(const to of Object.keys(p.functions)) {
+        if(!Object.hasOwn(p.functions,a) && near(a,to)) yield edits(path+"/1",a,to,"function");
+      }
+      if(["int","float","string","len"].includes(op)) return;
+      const first=["call","arg","at"].includes(op)?2:1;
+      for(let i=first;i<x.length;i++) yield* expr(x[i],path+"/"+i);
+    }
+    function* block(rows,base) {
+      if(!Array.isArray(rows)) return;
+      for(const [i,row] of rows.entries()) {
+        if(!Array.isArray(row)) continue;
+        const path=base+"/"+i,[op,a,b,c]=row;
+        if(error && path!==error.pointer && !error.pointer?.startsWith(path+"/")) continue;
+        if(error && op===error.instruction) {
+          for(const to of ["let","set","put","print","return","if","for","while","break","continue"])
+            if(near(op,to)) yield edits(path+"/0",op,to,"spelling");
+        }
+        if(["set","put","free","resize"].includes(op)) yield* name(a,path+"/1");
+        if(op==="for") {
+          if(!error && typeof c==="string") for(const sign of ["add","sub"])
+            yield edits(path+"/3",c,[sign,c,1],"bound");
+          yield* expr(b,path+"/2");yield* expr(c,path+"/3");yield* block(row[4],path+"/4");
+        } else if(op==="if" || op==="while") {
+          yield* expr(a,path+"/1");yield* block(b,path+"/2");yield* block(c,path+"/3");
+        } else if(op==="array" && Array.isArray(b)) {
+          for(let j=0;j<b.length;j++) yield* expr(b[j],path+"/2/"+j);
+        } else {
+          if(["let","set","alloc","alloc_f64","bytes","resize","put","write_file","append_file"].includes(op))
+            yield* expr(b,path+"/2");
+          if(op==="put") yield* expr(c,path+"/3");
+          if(["print","return","do"].includes(op)) yield* expr(a,path+"/1");
+          if(error && path===error.pointer && !error.unknown && !error.operator) {
+            const j=op==="return"?1:op==="put"?3:["let","set"].includes(op)?2:0;
+            if(j) yield edits(path+"/"+j,row[j],["i64",row[j]],"cast");
+          }
+        }
+      }
+    }
+    for(const [id,f] of Object.entries(p.functions)) yield* block(f.body,"/functions/"+id+"/body");
+  }
+  function apply(tree,edit) {
+    const copy=structuredClone(tree),keys=edit.path.slice(1).split("/");
+    const last=keys.pop();
+    let node=copy;
+    for(const k of keys) {
+      if(!Object.hasOwn(node,k)) throw Error("Chemin de correction invalide");
+      node=node[k];
+    }
+    node[last]=edit.after;
+    return copy;
+  }
+  const diagnostic=e=>({code:e.code??"INVALID",...e,message:e.message});
+  function validate({cases,holdout,maxAttempts=48}) {
+    if(!Number.isInteger(maxAttempts)||maxAttempts<1||maxAttempts>96)
+      fail("ATTEMPTS","Entre 1 et 96 essais");
+    for(const list of holdout===undefined?[cases]:[cases,holdout]) {
+      if(!Array.isArray(list)||!list.length||list.length>16) fail("CASES","Entre 1 et 16 cas par série");
+      for(const [index,t] of list.entries()) {
+        const e=t?.expected;
+        if(!record(e)||!Object.keys(e).length||Object.keys(e).some(k=>!["value","stdout","exitCode","files","error"].includes(k))
+            || (e.error!==undefined && !["DIV_ZERO","RECURSION","OUTPUT","BOUNDS","MEMORY","FLOAT","FREED","FILE","NUMBER"].includes(e.error)))
+          fail("CASE","Résultat attendu invalide",{index});
+        if(t.args!==undefined && !Array.isArray(t.args)) fail("ARGS","Liste d’arguments attendue",{index});
+        if(t.files!==undefined && !record(t.files)) fail("FILES","Fichiers virtuels attendus",{index});
+        if(("value" in e && (typeof e.value!=="string" || !/^-?\d{1,20}$/.test(e.value))) ||
+           ("stdout" in e && typeof e.stdout!=="string") || ("files" in e && !record(e.files)) ||
+           ("exitCode" in e && (!Number.isInteger(e.exitCode) || e.exitCode<0 || e.exitCode>4294967295)))
+          fail("CASE","Valeur décimale en texte, sortie texte, fichiers ou code de sortie attendus",{index});
+      }
+    }
+    return maxAttempts;
+  }
+  // An unexpected VM exception cannot stand in for a normal return of
+  // the same numeric status. A negative test must name its expected error.
+  function failedCase(result,list) {
+    const r=result.results.find(x=>!x.pass || (x.diagnostic && !list[x.index].expected.error));
+    if(!r || !r.pass) return r;
+    return {...r,pass:false,mismatch:["error"],expected:list[r.index].expected};
+  }
+  function repair(job) {
+    const maxAttempts=validate(job),{cases,allowFiles,holdout,program}=job;
+    const edits=[];
+    let attempts=0,source=program,tree,initial;
+    const failure=(reason,extra={})=>({pass:false,changed:false,attempts,reason,initial,...extra});
+    // Up to two unambiguous insertions at the parser's failure position.
+    if(typeof source==="string") {
+      while(true) {
+        try { tree=lang.parse(source);break; }
+        catch(e) {
+          initial??=diagnostic(e);
+          if(edits.length>=2 || attempts>=maxAttempts || ![";",")","]","}"].includes(e.expected))
+            return failure("SYNTAX",{diagnostic:diagnostic(e)});
+          edits.push({kind:"insert",offset:e.offset,after:e.expected});
+          source=source.slice(0,e.offset)+e.expected+source.slice(e.offset);attempts++;
+        }
+      }
+    } else tree=source;
+    function evaluate(p) {
+      try {
+        const result=verify(p,cases,allowFiles);
+        const failed=failedCase(result,cases);
+        return failed?{failed}:{result};
+      } catch(e) {
+        if(e.code!=="COMPILE") throw e;
+        return {error:diagnostic(e)};
+      }
+    }
+    let trial=evaluate(tree);
+    initial??=trial.failed??trial.error;
+    // Fix one local static error first. Then try one behavioral edit.
+    for(let stage=0;!trial.result && stage<2;stage++) {
+      const wasStatic=!!trial.error;
+      let advanced=false;
+      for(const edit of mutations(tree,trial.error)) {
+        if(attempts>=maxAttempts) return failure("BUDGET");
+        attempts++;
+        const candidate=apply(tree,edit),next=evaluate(candidate);
+        if(next.result || (wasStatic && !next.error)) {
+          tree=candidate;trial=next;edits.push(edit);advanced=true;break;
+        }
+      }
+      if(!advanced || !wasStatic) break;
+    }
+    if(!trial.result) return failure("NO_MATCH");
+    // A held-out failure vetoes this answer. Do not feed it into the search.
+    const failed=holdout && failedCase(verify(tree,holdout,allowFiles),holdout);
+    if(failed) return failure("HOLDOUT",{failed});
+    let output=tree;
+    try {output=compact(tree).program;} catch { /* JSON-only identifiers remain representable in the tree. */ }
+    return {pass:true,program:output,changed:!!edits.length,attempts,edits,initial,
+      checked:cases.length,heldOut:holdout?.length??0,effects:trial.result.effects};
+  }
+  const median=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+  function timeVM(rows,tests) {
+    for(const row of rows) {
+      const plan=lang.prepare(row.program,false);
+      row.run=()=>{ for(const {args,files} of tests) lang.runPrepared(plan,args,files); };
+      row.run(); row.run();
+      row.batch=1;
+      do {
+        const start=performance.now();
+        for(let i=0;i<row.batch;i++) row.run();
+        if(performance.now()-start>=2 || row.batch>=512) break;
+        row.batch*=2;
+      } while(true);
+      row.samplesNs=[];
+    }
+    for(let r=0;r<7;r++) for(let i=0;i<rows.length;i++) {
+      const row=rows[(r+i)%rows.length],start=performance.now();
+      for(let j=0;j<row.batch;j++) row.run();
+      const elapsed=performance.now()-start;
+      row.samplesNs.push(Math.max(1,Math.round(elapsed*1e6/row.batch)));
+    }
+    for(const row of rows) {delete row.run;row.medianNs=median(row.samplesNs);}
+  }
+  function select(job,native) {
+    validate(job);
+    if(job.engine!==undefined && job.engine!==(native?.engine??"vm"))
+      fail("ENGINE","La mesure native exige la commande locale select avec --native");
+    const {candidates,cases,holdout,allowFiles,targets}=job;
+    if(!Array.isArray(candidates)||candidates.length<2||candidates.length>8 ||
+       candidates.some(c=>!record(c)||typeof c.name!=="string"||!c.name.trim()||c.name.length>64||!Object.hasOwn(c,"program")) ||
+       new Set(candidates.map(c=>c.name)).size!==candidates.length)
+      fail("CANDIDATES","De 2 à 8 candidats avec des noms distincts");
+    if(job.repair!==undefined && typeof job.repair!=="boolean") fail("REPAIR","Booléen attendu");
+    if(targets!==undefined && (!Array.isArray(targets)||!targets.length || targets.length>2 ||
+       new Set(targets).size!==targets.length || targets.some(t=>!["windows-x64","linux-x64"].includes(t))))
+      fail("TARGET","Cible invalide");
+    const timed=cases.filter(t=>!Object.hasOwn(t.expected,"error"));
+    if(!timed.length) fail("CASES","Il faut au moins un cas sans erreur attendue");
+    const accepted=[],rejected=[];
+    for(const {name,program} of candidates) {
+      try {
+        const row={name,program};
+        if(job.repair) {
+          const fix=repair({...job,program});
+          if(!fix.pass) {rejected.push({name,reason:fix.reason,failed:fix.failed??fix.initial});continue;}
+          row.program=fix.program;row.edits=fix.edits;row.attempts=fix.attempts;
+        }
+        let reason;
+        for(const [key,list] of [["TEST",cases],["HOLDOUT",holdout]]) if(list) {
+          const check=verify(row.program,list,allowFiles);
+          const failed=failedCase(check,list);
+          if(failed) {reason={name,reason:key,failed};break;}
+          row.effects=check.effects;
+        }
+        if(reason) rejected.push(reason);
+        else accepted.push(row);
+      } catch(e) {rejected.push({name,reason:e.code??"INVALID",diagnostic:diagnostic(e)});}
+    }
+    const engine=native?native.engine:"vm";
+    const meta={engine,unit:"ns per suite",rounds:7,timedCases:timed.length,checked:cases.length,heldOut:holdout?.length??0};
+    if(native) {
+      for(const row of accepted) {
+        try {Object.assign(row,native.measure(row.program,cases,holdout??[]));}
+        catch(e) {row.rejected=true;rejected.push({name:row.name,reason:e.code??"NATIVE",diagnostic:diagnostic(e)});}
+      }
+    } else timeVM(accepted,timed);
+    const sorted=accepted.filter(r=>!r.rejected).sort((a,b)=>a.medianNs-b.medianNs);
+    if(!sorted.length) return {pass:false,...meta,winner:null,ranking:[],rejected,artifacts:[]};
+    const best=sorted[0];
+    const ranking=sorted.map(({program,effects,...r})=>({...r,relative:r.medianNs/best.medianNs}));
+    const artifacts=targets?targets.map(t=>exe.compile(best.program,true,t)):[];
+    return {pass:true,...meta,winner:best.name,program:best.program,effects:best.effects,ranking,rejected,artifacts};
+  }
+  return {repair,select};
+}
+if(typeof module!=="undefined") module.exports=NOAAgents;
+
+"use strict";
+// NØA 0.6 — no host code evaluation, no global registry of user operations.
 const NOA = (() => {
   const wasm = typeof module !== "undefined" ? require("./wasm") : NOAWasm;
   const native = typeof module !== "undefined" ? require("./native") : NOANative;
   const x64 = typeof module !== "undefined" ? require("./x64") : NOAX64;
   const lang = typeof module !== "undefined" ? require("./program") : NOAProgram;
   const exe = typeof module !== "undefined" ? require("./exe") : NOAExe;
+  const {compact} = typeof module !== "undefined" ? require("./compact") : NOACompact;
+  const agents = typeof module !== "undefined" ? require("./agents") : NOAAgents;
   const structured = p => typeof p==="string" || (p && Object.hasOwn(p,"functions"));
   const limits = Object.freeze({nodes:64, list:4096, definitions:32, params:8, steps:512});
   const validId = id => Number.isSafeInteger(id) && id >= 0;
@@ -1968,10 +2419,12 @@ const NOA = (() => {
 
   function describe() {
     return {
-      version:"0.5", limits,
+      version:"0.6", limits,
       requests:{
         describe:[], check:["program","allowFiles?"], run:["program","backend?","args?","files?"], trace:["program"],
         parse:["program"], emitExe:["program","optimize?","target?"],
+        compact:["program"],repair:["program","cases","holdout?","allowFiles?","maxAttempts?"],
+        select:["candidates","cases","holdout?","repair?","allowFiles?","maxAttempts?","targets?"],
         compile:["program","cases","targets?","optimize?","allowFiles?"],
         patch:["program","edits"], factor:["program","name?"], verify:["program","cases"],
         synthesize:["cases","maxDepth?"], emitC:["program"], emitX64:["program","variant?"],
@@ -1986,6 +2439,12 @@ const NOA = (() => {
       native:"emitX64 produces a Windows x64 DLL. tune and run/auto require local Node and Python x64 on Windows.",
       executable:"emitExe accepts .noa text or {functions:{main:{params:[],body:[]}}}. Default windows-x64, optimized.",
       structured:{
+        compact:{prefix:"@",example:"@n:=arg(0);s:=0;for i:1..n+1{s+=i}^s",
+          rules:["implicit main","helpers first","x:=value declares","x+=y updates","^value returns","final semicolon optional"]},
+        repair:{maxAttempts:96,defaultAttempts:48,example:{action:"repair",program:"@x:=arg(0);^x+x",
+          cases:[{args:[3],expected:{value:"9"}},{args:[5],expected:{value:"25"}}]}},
+        select:{candidates:"2–8 distinct {name, program} objects",cases:"1–16, optional 1–16 holdout",
+          engine:"VM, median of seven timed suites after validation. Native timing requires the explicit CLI flag --native."},
         targets:["windows-x64","linux-x64"],types:["i8","i16","i32","i64","f64"],
         buffers:["alloc","alloc_f64","bytes","resize","free","len"],
         files:["read_file","read_numbers","write_file","append_file"],
@@ -2454,12 +2913,16 @@ const NOA = (() => {
     const checks=verifyProgram(program,cases,allowFiles);
     return {...checks,artifacts:checks.pass?targets.map(t=>exe.compile(program,optimize,t)):[]};
   }
+  const {repair,select}=agents({lang,compact,verify:verifyProgram,fail,record,exe});
   function request(message) {
     try {
       const {action,program,edits,name,cases} = message ?? {};
       switch (action) {
         case "describe": return {ok:true,...describe()};
         case "parse": return {ok:true,program:lang.parse(program)};
+        case "compact": return {ok:true,...compact(program)};
+        case "repair": return {ok:true,...repair(message)};
+        case "select": return {ok:true,...select(message)};
         case "compile": return {ok:true,...checkedBuild(message)};
         case "emitExe": return {ok:true,...exe.compile(program,message.optimize,message.target)};
         case "check": {
@@ -2484,10 +2947,12 @@ const NOA = (() => {
     }
   }
 
-  return {describe,compile,steps,run,execute,patch,factor,verify,synthesize,audit,request};
+  return {describe,compile,steps,run,execute,patch,factor,verify,synthesize,audit,select,request};
 })();
 if (typeof module !== "undefined") module.exports = NOA;
 
+</script>
+<script>
 "use strict";
 const $ = id => document.getElementById(id);
 const examples = [{"nodes":[[0,"input",[1,2,3,4,5,6,7,8]],[1,"even",0],[2,"square",1],[3,"sum",2]],"out":3},{"nodes":[[0,"input",[1,2,3,4]],[1,"even",0],[2,"square",1],[3,"sum",2],[4,"input",[5,6,7,8]],[5,"even",4],[6,"square",5],[7,"sum",6],[8,"add",3,7]],"out":8},{"defs":{"evenEnergy":{"params":["list"],"nodes":[[1,"even",0],[2,"square",1],[3,"sum",2]],"out":3}},"nodes":[[0,"input",[1,2,3,4]],[3,"evenEnergy",0],[4,"input",[5,6,7,8]],[7,"evenEnergy",4],[8,"add",3,7]],"out":8},{"nodes":[[0,"input",100],[1,"input",1.2],[2,"mul",0,1],[3,"input",15],[4,"sub",2,3]],"out":4},{"nodes":[[0,"input",[42,7,15,-3,8]],[1,"sort",0]],"out":1},{"nodes":[[0,"input",[10,14,18]],[1,"sum",0],[2,"count",0],[3,"div",1,2]],"out":3}];
@@ -2798,7 +3263,7 @@ discover(false);
   const inputs={mean:"",heap:"4",copy:"",energy:"4",fib:"10",gcd:"84 30",sort:"7 -2 4 0 1",fizzbuzz:""};
   const fixtures={mean:{"measures.txt":"12.5 14.75 16.25\n"},copy:{"input.bin":[0,128,255,42]}};
   const source=$("programSource"),sample=$("sample"),args=$("parameters");
-  let filename,modified=false,previous="mean",json=false,saved=null,request=null;
+  let filename,modified=false,previous="mean",json=false,saved=null,request=null,expanded=null;
   const extension=()=>json?".json":".noa";
   const target=$("target");
   function programValue() {
@@ -2823,6 +3288,8 @@ discover(false);
     }
   }
   function showStudio(live) {
+    $("lab").hidden=true;
+    $("showLab").setAttribute("aria-pressed","false");
     $("studio").hidden=!live;
     $("graphStudio").hidden=$("graphFiles").hidden=live;
     $("showStudio").setAttribute("aria-pressed",String(live));
@@ -2831,6 +3298,11 @@ discover(false);
   }
   $("showStudio").onclick=()=>showStudio(true);
   $("showGraphs").onclick=()=>showStudio(false);
+  $("showLab").onclick=()=>{
+    $("studio").hidden=$("graphStudio").hidden=$("graphFiles").hidden=true;
+    $("lab").hidden=false;
+    for(const id of ["showStudio","showGraphs","showLab"]) $(id).setAttribute("aria-pressed",String(id==="showLab"));
+  };
   function stale() {
     request=null;$("saveRequest").disabled=true;
     $("previewFiles").replaceChildren();
@@ -2874,12 +3346,12 @@ discover(false);
     const r=NOA.request({action:"run",program,files,args:params});
     if (!r.ok) return report(r.error);
     filesView(files,$("inputsDownload"),false);filesView(r.files??{},$("previewFiles"),true);
-    $("preview").textContent=r.stdout||"(aucune sortie)";
+    $("preview").textContent=r.stdout||"Retour de main · "+r.value;
     $("runState").textContent="Terminé";
-    $("exitState").textContent="Code de sortie "+r.exitCode;
+    $("exitState").textContent="Code de sortie "+(target.value==="linux-x64"?r.exitCode&255:r.exitCode);
     const {effects}=NOA.request({action:"check",program});
     request={action:"compile",targets:[target.value],optimize:$("optimize").checked,
-      allowFiles:effects,program:json?program:NOA.request({action:"parse",program}).program,
+      allowFiles:effects,program:json||program.trimStart().startsWith("@")?program:NOA.request({action:"parse",program}).program,
       cases:[{args:params,files,expected:{stdout:r.stdout,exitCode:r.exitCode,files:r.files??{}}}]};
     $("saveRequest").disabled=false;
   }
@@ -2887,6 +3359,7 @@ discover(false);
     if(request) download(JSON.stringify(request,null,2),filename+"-agent.json","application/json");
   };
   function load(name,content,parameters,object=false) {
+    expanded=null;$("shorten").textContent="Compacter @";source.wrap="off";
     saved=null;json=object;
     filename=name;modified=false;source.value=content;
     $("sourceName").textContent=filename+extension();
@@ -2897,6 +3370,29 @@ discover(false);
     args.value=parameters;preview();
   }
   const replaceOK=()=>!modified||confirm("Remplacer le programme modifié ?");
+  document.addEventListener("noa-winner",e=>{
+    if(!replaceOK()) return;
+    previous=sample.value="";
+    showStudio(true);
+    load("winner",e.detail.program,e.detail.args);
+  });
+  $("shorten").onclick=()=>{
+    if(expanded) {
+      if(!replaceOK()) return;
+      source.value=expanded.value;modified=expanded.modified;json=expanded.json;
+      $("sourceType").hidden=expanded.hidden;$("sourceType").textContent=expanded.label;
+      expanded=null;$("shorten").textContent="Compacter @";
+    } else {
+      const p=programValue();if(!p) return;
+      const result=NOA.request({action:"compact",program:p});
+      if(!result.ok) return report(result.error);
+      expanded={value:source.value,json,modified,hidden:$("sourceType").hidden,label:$("sourceType").textContent};
+      source.value=result.program;modified=false;json=false;
+      $("sourceType").hidden=true;$("shorten").textContent="Restaurer le source";
+    }
+    source.wrap=expanded?"soft":"off";
+    $("sourceName").textContent=filename+extension();preview();
+  };
   $("sourceType").onclick=()=>{
     if(!json) {
       const parsed=NOA.request({action:"parse",program:source.value});
@@ -2941,6 +3437,102 @@ discover(false);
     load(f.name.replace(/\.(noa|json)$/i,"").replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,40)||"program",content,"",/\.json$/i.test(f.name));
   };
   load(previous,sources[previous],inputs[previous]);
+})();
+
+"use strict";
+(()=>{
+  const sample={"action":"select","repair":true,"allowFiles":{},"candidates":[{"name":"loop","program":"@n:=arg(0);s:=0;for i:1..n+1{s+=i}^s"},{"name":"formula","program":"@n:=arg(0);^n*(n-1)/2"},{"name":"square","program":"@n:=arg(0);^n*n"}],"cases":[{"args":[0],"expected":{"value":"0"}},{"args":[4],"expected":{"value":"10"}},{"args":[2048],"expected":{"value":"2098176"}}],"holdout":[{"args":[7],"expected":{"value":"28"}},{"args":[1024],"expected":{"value":"524800"}}]};
+  const labels={loop:"Boucle",formula:"Formule",square:"Carré"};
+  const results=$("labResults"),status=$("labStatus");
+  const element=(tag,cls="",value="")=>{
+    const el=document.createElement(tag);el.className=cls;el.textContent=value;return el;
+  };
+  let worker,timeout,answer,job;
+  function cancel() {
+    clearTimeout(timeout);worker?.terminate();worker=null;$("labRun").disabled=false;
+  }
+  function invalidate() {
+    cancel();answer=job=null;
+    results.replaceChildren();status.textContent="À tester";
+    $("labWinner").hidden=$("labDetails").hidden=true;
+  }
+  function reset() {
+    $("labCandidates").replaceChildren();
+    for(const {name,program} of sample.candidates) {
+      const row=element("div","codeBox"),label=element("label","",labels[name]),box=element("textarea");
+      label.htmlFor=box.id="candidate-"+name;
+      box.spellcheck=false;box.value=program;box.oninput=invalidate;
+      row.append(label,box);$("labCandidates").append(row);
+    }
+    $("labCases").value='{\n  "cases": [\n    '+sample.cases.map(t=>JSON.stringify(t)).join(",\n    ")+
+      '\n  ],\n  "holdout": [\n    '+sample.holdout.map(t=>JSON.stringify(t)).join(",\n    ")+"\n  ]\n}";
+    $("labRepair").checked=true;
+    compare();
+  }
+  function read() {
+    try {
+      const {cases,holdout}=JSON.parse($("labCases").value);
+      const candidates=sample.candidates.map(({name})=>({name,program:$("candidate-"+name).value}));
+      return {action:"select",repair:$("labRepair").checked,allowFiles:{},candidates,cases,holdout};
+    } catch { status.textContent="JSON des tests invalide"; }
+  }
+  const time=ns=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:2}).format(ns/1000)+" µs";
+  const symbols={sub:"−",add:"+",mul:"×",div:"/",mod:"%"};
+  function render(r) {
+    cancel();answer=r;
+    $("labDetails").hidden=false;
+    $("labResponse").textContent=JSON.stringify(r,null,2);
+    if(!r.ok) {status.textContent=r.error.code+" · "+r.error.message;return;}
+    status.textContent=r.pass?r.checked+" tests · "+r.heldOut+" en validation":"Aucun programme validé";
+    const max=r.ranking.at(-1)?.medianNs;
+    for(const [i,row] of r.ranking.entries()) {
+      const box=element("div","rank"),head=element("div","row");
+      head.append(element("strong","",(i+1)+" · "+labels[row.name]));
+      if(row.edits?.length) head.append(element("span","edit","Corrigé"));
+      head.append(element("span","grow"),element("strong","mono",time(row.medianNs)));
+      const track=element("div","track"),bar=element("i");
+      bar.style.width=(100*row.medianNs/max)+"%";track.append(bar);
+      box.append(head,track);
+      if(row.edits?.length) {
+        const edits=row.edits.map(e=>e.kind==="insert"?"Ajout de "+e.after:
+          (symbols[e.before]??JSON.stringify(e.before))+" → "+(symbols[e.after]??JSON.stringify(e.after)));
+        box.append(element("span","muted","Correction "+edits.join(", ")+" · "+row.attempts+" essais"));
+      } else box.append(element("span","muted",i===0?"Temps médian le plus court":"Durée "+row.relative.toFixed(1).replace(".",",")+" fois celle du premier"));
+      results.append(box);
+    }
+    for(const row of r.rejected) {
+      const box=element("div","rank reject");
+      const f=row.failed,which=row.reason==="HOLDOUT"?"Validation":"Test";
+      box.append(element("strong","",labels[row.name]+" · Écarté"));
+      const details=f?.expected?.value!==undefined && f?.actual?.value!==undefined?
+        which+" "+(f.index+1)+" · "+f.expected.value+" attendu, "+f.actual.value+" obtenu":
+        row.diagnostic?.message??f?.message??row.reason;
+      box.append(element("div","",details));results.append(box);
+    }
+    if(!r.pass) return;
+    $("labWinner").hidden=false;$("labCode").textContent=r.program;
+  }
+  function compare() {
+    invalidate();job=read();if(!job) return;
+    status.textContent="Vérification et mesure…";$("labRun").disabled=true;
+    const script=$("core").textContent+"\nself.onmessage=e=>self.postMessage(NOA.request(e.data));";
+    const url=URL.createObjectURL(new Blob([script],{type:"text/javascript"}));
+    try {
+      const w=worker=new Worker(url);
+      w.onmessage=e=>{if(worker===w)render(e.data);};
+      w.onerror=()=>{if(worker===w){cancel();status.textContent="Mesure interrompue";}};
+      w.postMessage(job);
+      timeout=setTimeout(()=>{cancel();status.textContent="Limite de 15 secondes atteinte";},15000);
+    } catch {cancel();status.textContent="Le navigateur bloque les workers locaux";}
+    finally {URL.revokeObjectURL(url);}
+  }
+  $("labRepair").onchange=$("labCases").oninput=invalidate;
+  $("labRun").onclick=compare;$("labReset").onclick=reset;
+  $("labExport").onclick=()=>{const p=read();if(p)download(JSON.stringify(p,null,2),"select.json","application/json");};
+  $("labOpen").onclick=()=>document.dispatchEvent(new CustomEvent("noa-winner",
+    {detail:{program:answer.program,args:(job.cases.at(-1)?.args??[]).join(" ")}}));
+  $("labSave").onclick=()=>download(answer.program,"winner.noa","text/plain");
+  reset();
 })();
 
 </script>

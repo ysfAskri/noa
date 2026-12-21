@@ -14,7 +14,7 @@ const NOAPE = (() => {
     zeros(n) { while(n-->0) this.emit(0); }
     string(text) { for(const b of new TextEncoder().encode(text)) this.emit(b); this.emit(0); }
   }
-  function link({code,labels,fixups,strings,frames,needsArgs,imports:runtime}) {
+  function link({code,labels,fixups,strings,frames,needsArgs,imports:runtime,benchmark}) {
     const text=4096,ro=align(text+code.size,4096);
     const constants=new Bytes(),data=new Bytes(),reloc=new Bytes(),symbols=new Map();
     for(const [name,offset] of labels) symbols.set(name,text+offset);
@@ -38,6 +38,7 @@ const NOAPE = (() => {
     });
     const rw=align(ro+constants.size,4096);
     const imports=[["KERNEL32.dll",["ExitProcess","GetStdHandle","WriteFile"]]];
+    if(benchmark) imports[0][1].push("QueryPerformanceFrequency","QueryPerformanceCounter");
     if (needsArgs) {
       imports[0][1].push("GetCommandLineW");
       imports.push(["SHELL32.dll",["CommandLineToArgvW"]]);

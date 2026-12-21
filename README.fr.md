@@ -1,12 +1,35 @@
 # NØA · Un langage de programmation pour les agents IA
 
-**Un agent peut envoyer un programme, ses tests et la liste des fichiers autorisés dans une seule requête JSON.** NØA 0.5 vérifie le programme, exécute chaque cas sur des fichiers virtuels indépendants et renvoie les exécutables Windows et Linux si tous les tests passent.
+**NØA 0.6 permet à un agent de proposer plusieurs programmes courts, de corriger des erreurs à partir d’exemples et de sélectionner la solution valide la plus rapide sur les entrées fournies.**
 
-[Atelier hors ligne](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Exemple pour agent](examples/agent.json) · [Protocole](PROTOCOL.md) · [Guide du langage](LANGUAGE.md)
+[Atelier hors ligne](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Requête de sélection](examples/select.json) · [Protocole](PROTOCOL.md) · [Guide du langage](LANGUAGE.md) · [Mesures](BENCHMARKS.md)
+
+## Commencer par une compétition entre trois programmes
+
+Dans **Agents IA**, trois solutions tentent de calculer la somme des entiers de 1 à n. La boucle passe les tests. Le correcteur remplace le signe moins de `n*(n-1)/2` par un signe plus. La solution `n*n` renvoie 16 pour 4 au lieu de 10 et se trouve écartée. Désactivez la correction automatique, puis cliquez sur **Tester et classer** pour observer la différence.
+
+Deux cas réservés permettent de vérifier chaque proposition après la recherche. Ils peuvent éliminer une solution. Leurs durées sont exclues du classement. Le bouton **Ouvrir dans le compilateur** transfère le programme retenu à l’éditeur.
+
+![L’atelier compare trois programmes dans le navigateur. La formule gagne après correction.](lab.png)
+
+Avec Node.js 22 ou plus récent, lancez ces commandes depuis le dépôt.
+
+```sh
+node cli.js compact examples/energy.noa
+node cli.js repair examples/repair.json
+node cli.js select examples/select.json
+node cli.js select examples/select.json --native
+```
+
+Le format court commence par `@`. Le programme `@n:=arg(0);^n*(n+1)/2` lit le premier argument et renvoie la somme. La forme `:=` déclare une variable et `^` renvoie une valeur. Sur les huit exemples du dépôt, le compteur `o200k_base` donne 497 tokens pour ce format, 739 pour les sources et 1 374 pour le JSON minifié. Le comptage exclut les requêtes et les tests.
+
+L’action `repair` essaie des corrections locales et renvoie leur historique. Le nombre d’essais est limité à 48 par défaut. L’action `select` compare deux à huit programmes et classe les candidats validés selon la médiane de sept mesures. La requête JSON et l’atelier mesurent l’interpréteur. Pour obtenir les exécutables du gagnant, ajoutez `"targets": ["windows-x64", "linux-x64"]` à la requête.
+
+La commande locale `--native` exécute du code machine sur la machine hôte. Elle accepte des calculs de confiance sans fichiers ni affichage, avec des arguments entiers et un champ `expected.value` au format texte pour chaque résultat attendu. Le classement dépend du matériel et des entrées. L’exemple suppose des entiers positifs ou nuls assez petits pour éviter les débordements. Les tests ne couvrent que les cas fournis.
 
 ## Essayer la moyenne de trois mesures
 
-Téléchargez `NOA.html` et ouvrez-le dans un navigateur. Le premier programme lit les valeurs `12.5 14.75 16.25` dans le fichier virtuel `measures.txt`, calcule leur moyenne et écrit `14.5` dans `mean.txt`. Changez les mesures, puis cliquez sur **Prévisualiser**.
+Téléchargez `NOA.html` et ouvrez-le dans un navigateur. Dans **Programmes**, l’exemple de moyenne lit les valeurs `12.5 14.75 16.25` dans le fichier virtuel `measures.txt`, calcule leur moyenne et écrit `14.5` dans `mean.txt`. Changez les mesures, puis cliquez sur **Prévisualiser**.
 
 **Voir le JSON** affiche les instructions que peut générer un agent. **Requête pour agent** télécharge une requête `compile` pour la cible sélectionnée. Elle contient les données virtuelles et reprend la sortie observée comme test de régression. Relisez les résultats et les accès proposés avant de les confier à un agent.
 
@@ -95,6 +118,7 @@ Chaque ligne de `nodes` indique l’identifiant, l’opération et ses arguments
 node test.js
 node test-exe.js
 node test-v5.js
+node test-v6.js
 node test-x64.js
 node benchmark-x64.js
 node benchmark.js

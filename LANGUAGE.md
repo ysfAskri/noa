@@ -1,4 +1,4 @@
-# NØA 0.5 · Structured programs
+# NØA 0.6 · Structured programs
 
 A program is a set of named functions. A zero-argument `main` is the entry point. The text syntax and JSON form use the same name resolution, numeric semantics and compiler.
 
@@ -15,7 +15,38 @@ node cli.js build examples/energy.noa baseline.exe O0
 
 The last command prints 120. Node.js 22+ is enough to build on any host. For Linux x86-64, use `node cli.js build examples/energy.noa energy.elf` or `node cli.js build examples/energy.noa energy --target linux-x64`. The two targets are `windows-x64` and `linux-x64`. The output extension selects the target unless you provide an explicit flag. The builder creates new files only. `run` interprets the program locally and reports the simulated console output as JSON. It never launches a downloaded executable.
 
-The [single-file playground](NOA.html) includes both **Programmes** for structured applications and **Graphes** for the earlier numeric DAGs. In Programmes, arguments are for preview only. Supply arguments to the exported program from a terminal.
+The [single-file playground](NOA.html) includes **Agents IA** for repair and comparison, **Programmes** for structured applications and **Graphes** for numeric DAGs. In Programmes, arguments are for preview only. Supply arguments to the exported program from a terminal.
+
+## Compact syntax for agents
+
+A leading `@` selects compact syntax. The rest of the source is the body of an implicit zero-argument `main`, optionally preceded by named helper functions. All three of the following programs return 10 for input 4.
+
+```text
+@n:=arg(0);s:=0;for i:1..n+1{s+=i}^s
+```
+
+```text
+@fn sum(n){^n*(n+1)/2}^sum(arg(0))
+```
+
+```text
+fn main() {
+  let n = arg(0);
+  let s = 0;
+  for i in 1..n+1 { s = s + i; }
+  return s;
+}
+```
+
+| Compact | Meaning |
+| --- | --- |
+| `x:=expr` | Declare an inferred local, array or buffer |
+| `x+=expr` | Assign `x+expr` to x. Scalar updates also accept `-=`, `*=`, `/=` and `%=` |
+| `for i:lo..hi{body}` | Count from lo up to but excluding hi |
+| `^expr` | Return a scalar |
+| Last statement of a block | The final semicolon is optional |
+
+Normal statements, including typed declarations, still work in compact mode. Grouping and precedence are unchanged. Helper functions precede the implicit main. Save short programs in a `.noa` file or send them directly in JSON. `node cli.js compact examples/energy.noa` prints a checked compact form. `parse` expands either spelling to the public tree. The [agent protocol](PROTOCOL.md) describes how to repair and rank these programs.
 
 ## Language by example
 

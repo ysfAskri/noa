@@ -1,11 +1,13 @@
 "use strict";
-// NØA 0.5 — no host code evaluation, no global registry of user operations.
+// NØA 0.6 — no host code evaluation, no global registry of user operations.
 const NOA = (() => {
   const wasm = typeof module !== "undefined" ? require("./wasm") : NOAWasm;
   const native = typeof module !== "undefined" ? require("./native") : NOANative;
   const x64 = typeof module !== "undefined" ? require("./x64") : NOAX64;
   const lang = typeof module !== "undefined" ? require("./program") : NOAProgram;
   const exe = typeof module !== "undefined" ? require("./exe") : NOAExe;
+  const {compact} = typeof module !== "undefined" ? require("./compact") : NOACompact;
+  const agents = typeof module !== "undefined" ? require("./agents") : NOAAgents;
   const structured = p => typeof p==="string" || (p && Object.hasOwn(p,"functions"));
   const limits = Object.freeze({nodes:64, list:4096, definitions:32, params:8, steps:512});
   const validId = id => Number.isSafeInteger(id) && id >= 0;
@@ -42,10 +44,12 @@ const NOA = (() => {
 
   function describe() {
     return {
-      version:"0.5", limits,
+      version:"0.6", limits,
       requests:{
         describe:[], check:["program","allowFiles?"], run:["program","backend?","args?","files?"], trace:["program"],
         parse:["program"], emitExe:["program","optimize?","target?"],
+        compact:["program"],repair:["program","cases","holdout?","allowFiles?","maxAttempts?"],
+        select:["candidates","cases","holdout?","repair?","allowFiles?","maxAttempts?","targets?"],
         compile:["program","cases","targets?","optimize?","allowFiles?"],
         patch:["program","edits"], factor:["program","name?"], verify:["program","cases"],
         synthesize:["cases","maxDepth?"], emitC:["program"], emitX64:["program","variant?"],
@@ -60,6 +64,12 @@ const NOA = (() => {
       native:"emitX64 produces a Windows x64 DLL. tune and run/auto require local Node and Python x64 on Windows.",
       executable:"emitExe accepts .noa text or {functions:{main:{params:[],body:[]}}}. Default windows-x64, optimized.",
       structured:{
+        compact:{prefix:"@",example:"@n:=arg(0);s:=0;for i:1..n+1{s+=i}^s",
+          rules:["implicit main","helpers first","x:=value declares","x+=y updates","^value returns","final semicolon optional"]},
+        repair:{maxAttempts:96,defaultAttempts:48,example:{action:"repair",program:"@x:=arg(0);^x+x",
+          cases:[{args:[3],expected:{value:"9"}},{args:[5],expected:{value:"25"}}]}},
+        select:{candidates:"2–8 distinct {name, program} objects",cases:"1–16, optional 1–16 holdout",
+          engine:"VM, median of seven timed suites after validation. Native timing requires the explicit CLI flag --native."},
         targets:["windows-x64","linux-x64"],types:["i8","i16","i32","i64","f64"],
         buffers:["alloc","alloc_f64","bytes","resize","free","len"],
         files:["read_file","read_numbers","write_file","append_file"],
@@ -528,12 +538,16 @@ const NOA = (() => {
     const checks=verifyProgram(program,cases,allowFiles);
     return {...checks,artifacts:checks.pass?targets.map(t=>exe.compile(program,optimize,t)):[]};
   }
+  const {repair,select}=agents({lang,compact,verify:verifyProgram,fail,record,exe});
   function request(message) {
     try {
       const {action,program,edits,name,cases} = message ?? {};
       switch (action) {
         case "describe": return {ok:true,...describe()};
         case "parse": return {ok:true,program:lang.parse(program)};
+        case "compact": return {ok:true,...compact(program)};
+        case "repair": return {ok:true,...repair(message)};
+        case "select": return {ok:true,...select(message)};
         case "compile": return {ok:true,...checkedBuild(message)};
         case "emitExe": return {ok:true,...exe.compile(program,message.optimize,message.target)};
         case "check": {
@@ -558,6 +572,6 @@ const NOA = (() => {
     }
   }
 
-  return {describe,compile,steps,run,execute,patch,factor,verify,synthesize,audit,request};
+  return {describe,compile,steps,run,execute,patch,factor,verify,synthesize,audit,select,request};
 })();
 if (typeof module !== "undefined") module.exports = NOA;

@@ -1,4 +1,4 @@
-# NØA 0.5 · Agent protocol
+# NØA 0.6 · Agent protocol
 
 Call `require("./noa").request(message)` or send one UTF-8 JSON object to `node cli.js` on stdin. The CLI writes one JSON response. Each structured request is independent. Pass the returned program into the next request.
 
@@ -16,11 +16,68 @@ Send source text or an object containing `functions`. Start with `{"action":"des
 | --- | --- | --- | --- |
 | describe | — | — | version, requests, structured, graph instructions and examples |
 | parse | program (source text) | — | program in JSON form |
+| compact | program | — | program in @ form, bytes, inputBytes |
+| repair | program, cases | holdout, maxAttempts, allowFiles | pass, changed, attempts, edits and program on success |
+| select | candidates, cases | repair, holdout, maxAttempts, allowFiles, targets | pass, engine, winner, program, ranking, rejected, artifacts |
 | check | program | allowFiles | type, functions, effects |
 | run | program | args, files | backend, stdout, exitCode, value, files when written |
 | verify | program, cases | — | pass, results, effects |
 | compile | program, cases | targets, optimize, allowFiles | pass, results, effects, artifacts |
 | emitExe | program | target, optimize | exeBase64, format, target, optimized, codeBytes, fileBytes, functions, stats |
+
+## Compact programs, repair and selection
+
+A `program` may be a [compact source string](LANGUAGE.md), ordinary source or structured JSON. `compact` validates the program and checks the round trip before returning a string. The byte fields measure UTF-8. For a JSON input, `inputBytes` uses `JSON.stringify`. Token counts depend on the encoding.
+
+### Repair an incorrect result
+
+```json
+{
+  "action": "repair",
+  "program": "@x:=arg(0);^x+x",
+  "allowFiles": {},
+  "cases": [
+    {"args":[3],"expected":{"value":"9"}},
+    {"args":[5],"expected":{"value":"25"}}
+  ],
+  "holdout": [{"args":[-2],"expected":{"value":"4"}}]
+}
+```
+
+The result contains `program:"@x:=arg(0);^x*x"`. The edit changes `add` to `mul` at `/functions/main/body/1/1/0`. Syntax insertions instead carry a UTF-16 offset in the source at that step. `initial` reports the original problem when available. `changed` tracks repairs. Formatting alone does not count.
+
+The search admits up to two missing delimiters, one static correction and one behavioral edit. It can try a nearby variable or function name, a misspelled operation, an explicit integer cast, another arithmetic, comparison or logical operator, or a one-unit change to an integer or loop bound. It never writes a solution from the expected answers. It stops at the first passing candidate. It cannot infer arbitrary algorithms. A successful answer normally uses compact text, with structured JSON as a fallback for identifiers that cannot round-trip.
+
+`maxAttempts` is 1–96, default 48, per candidate. Both `repair` and `select` take 1–16 `cases` plus optionally 1–16 `holdout` cases in the format below. Holdout results never guide edits. A failure there rejects the proposal without a second search. The host should keep trusted tests and `allowFiles` separate from model output. Use `expected.error` to specify intentional runtime errors. A matching exit status alone cannot validate a runtime error.
+
+When no correction passes, `pass:false` comes with `reason` such as `SYNTAX`, `NO_MATCH`, `BUDGET` or `HOLDOUT`. A failed repair does not return an accepted program. The CLI accepts `node cli.js repair examples/repair.json` or `node cli.js repair file.noa cases.json`.
+
+### Select the fastest validated candidate
+
+```json
+{
+  "action": "select",
+  "repair": true,
+  "allowFiles": {},
+  "candidates": [
+    {"name":"loop","program":"@n:=arg(0);s:=0;for i:1..n+1{s+=i}^s"},
+    {"name":"formula","program":"@n:=arg(0);^n*(n-1)/2"}
+  ],
+  "cases": [
+    {"args":[4],"expected":{"value":"10"}},
+    {"args":[2048],"expected":{"value":"2098176"}}
+  ],
+  "holdout": [{"args":[7],"expected":{"value":"28"}}]
+}
+```
+
+Supply 2–8 uniquely named candidates. `repair` defaults to false. The shared file policy and cases apply to each candidate. NØA rejects failures before ranking. At least one case must expect a normal result. Each successful row contains `medianNs` for the entire timed suite, seven `samplesNs` and `relative` (time divided by the best median). Expected errors and validation cases do not contribute to the score. Break exact ties in submission order. `winner` names the fastest validated candidate and `program` contains the version actually measured. When no candidate passes, `winner` is null, `pass` is false and no artifacts are produced.
+
+By default no binaries are returned. Specify `targets` as in `compile` to emit the winning program at O2. Selecting output targets does not change the measurement engine. The JSON dispatcher uses the VM, including in the browser.
+
+For trusted numeric programs only, `node cli.js select examples/select.json --native` measures optimized machine code on the local Windows or Linux x86-64 host. Use at most 64 integer arguments, no console or file operations and an exact decimal string `expected.value` on every case. The runner checks signed results including holdout inputs and rejects native mismatches. Each temporary process has a 3.5 second timeout. This local command starts real code with the caller’s permissions. It cannot be enabled through an input JSON field. [Measurement details](BENCHMARKS.md).
+
+## Compile a program with virtual files
 
 ### 1. Declare the task
 

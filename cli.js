@@ -19,9 +19,17 @@ function main(args) {
     }
     const [action,file,extra,variant="auto"] = args;
     if (action === "describe") return noa.request({action});
+    if (action==="select" || (action==="repair" && !extra)) {
+      const job={...read(file),action};
+      if(target) job.targets=[target];
+      if(action==="select" && extra==="--native")
+        return {ok:true,...noa.select(job,require("./measure-program"))};
+      if(extra) return {ok:false,error:{code:"ARGS",message:"Expected --native"}};
+      return noa.request(job);
+    }
     if (action === "synthesize")
       return noa.request({action,cases:read(file),maxDepth:extra === undefined ? undefined : Number(extra)});
-    const message = {action,program:/\.noa$/i.test(file) ? text(file) : read(file)};
+    const message = {action,program:/\.(noa|noac)$/i.test(file) ? text(file) : read(file)};
     if (action==="run-files") {
       const host={
         read(path){if(fs.statSync(path).size>1048576) throw Error("File too large");return fs.readFileSync(path);},
@@ -57,7 +65,7 @@ function main(args) {
     }
     if (action === "factor") message.name = extra;
     if (action === "compile" && target) message.targets=[target];
-    if (action === "patch" || action === "verify" || action === "compile") {
+    if (action === "patch" || action === "verify" || action === "compile" || action==="repair") {
       if (!extra) return {ok:false,error:{code:"ARGS",message:"Provide a second JSON file"}};
       message[action === "patch" ? "edits" : "cases"] = read(extra);
     }

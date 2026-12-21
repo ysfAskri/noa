@@ -5,7 +5,7 @@
   const inputs={mean:"",heap:"4",copy:"",energy:"4",fib:"10",gcd:"84 30",sort:"7 -2 4 0 1",fizzbuzz:""};
   const fixtures={mean:{"measures.txt":"12.5 14.75 16.25\n"},copy:{"input.bin":[0,128,255,42]}};
   const source=$("programSource"),sample=$("sample"),args=$("parameters");
-  let filename,modified=false,previous="mean",json=false,saved=null,request=null;
+  let filename,modified=false,previous="mean",json=false,saved=null,request=null,expanded=null;
   const extension=()=>json?".json":".noa";
   const target=$("target");
   function programValue() {
@@ -30,6 +30,8 @@
     }
   }
   function showStudio(live) {
+    $("lab").hidden=true;
+    $("showLab").setAttribute("aria-pressed","false");
     $("studio").hidden=!live;
     $("graphStudio").hidden=$("graphFiles").hidden=live;
     $("showStudio").setAttribute("aria-pressed",String(live));
@@ -38,6 +40,11 @@
   }
   $("showStudio").onclick=()=>showStudio(true);
   $("showGraphs").onclick=()=>showStudio(false);
+  $("showLab").onclick=()=>{
+    $("studio").hidden=$("graphStudio").hidden=$("graphFiles").hidden=true;
+    $("lab").hidden=false;
+    for(const id of ["showStudio","showGraphs","showLab"]) $(id).setAttribute("aria-pressed",String(id==="showLab"));
+  };
   function stale() {
     request=null;$("saveRequest").disabled=true;
     $("previewFiles").replaceChildren();
@@ -81,12 +88,12 @@
     const r=NOA.request({action:"run",program,files,args:params});
     if (!r.ok) return report(r.error);
     filesView(files,$("inputsDownload"),false);filesView(r.files??{},$("previewFiles"),true);
-    $("preview").textContent=r.stdout||"(aucune sortie)";
+    $("preview").textContent=r.stdout||"Retour de main · "+r.value;
     $("runState").textContent="Terminé";
-    $("exitState").textContent="Code de sortie "+r.exitCode;
+    $("exitState").textContent="Code de sortie "+(target.value==="linux-x64"?r.exitCode&255:r.exitCode);
     const {effects}=NOA.request({action:"check",program});
     request={action:"compile",targets:[target.value],optimize:$("optimize").checked,
-      allowFiles:effects,program:json?program:NOA.request({action:"parse",program}).program,
+      allowFiles:effects,program:json||program.trimStart().startsWith("@")?program:NOA.request({action:"parse",program}).program,
       cases:[{args:params,files,expected:{stdout:r.stdout,exitCode:r.exitCode,files:r.files??{}}}]};
     $("saveRequest").disabled=false;
   }
@@ -94,6 +101,7 @@
     if(request) download(JSON.stringify(request,null,2),filename+"-agent.json","application/json");
   };
   function load(name,content,parameters,object=false) {
+    expanded=null;$("shorten").textContent="Compacter @";source.wrap="off";
     saved=null;json=object;
     filename=name;modified=false;source.value=content;
     $("sourceName").textContent=filename+extension();
@@ -104,6 +112,29 @@
     args.value=parameters;preview();
   }
   const replaceOK=()=>!modified||confirm("Remplacer le programme modifié ?");
+  document.addEventListener("noa-winner",e=>{
+    if(!replaceOK()) return;
+    previous=sample.value="";
+    showStudio(true);
+    load("winner",e.detail.program,e.detail.args);
+  });
+  $("shorten").onclick=()=>{
+    if(expanded) {
+      if(!replaceOK()) return;
+      source.value=expanded.value;modified=expanded.modified;json=expanded.json;
+      $("sourceType").hidden=expanded.hidden;$("sourceType").textContent=expanded.label;
+      expanded=null;$("shorten").textContent="Compacter @";
+    } else {
+      const p=programValue();if(!p) return;
+      const result=NOA.request({action:"compact",program:p});
+      if(!result.ok) return report(result.error);
+      expanded={value:source.value,json,modified,hidden:$("sourceType").hidden,label:$("sourceType").textContent};
+      source.value=result.program;modified=false;json=false;
+      $("sourceType").hidden=true;$("shorten").textContent="Restaurer le source";
+    }
+    source.wrap=expanded?"soft":"off";
+    $("sourceName").textContent=filename+extension();preview();
+  };
   $("sourceType").onclick=()=>{
     if(!json) {
       const parsed=NOA.request({action:"parse",program:source.value});

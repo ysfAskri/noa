@@ -1,0 +1,343 @@
+{
+  "version": "0.6",
+  "tokens": {
+    "encoding": "o200k_base",
+    "tool": "gpt-tokenizer@3.4.0",
+    "examples": [
+      {
+        "file": "copy",
+        "json": 49,
+        "source": 33,
+        "compact": 24
+      },
+      {
+        "file": "energy",
+        "json": 184,
+        "source": 90,
+        "compact": 56
+      },
+      {
+        "file": "fib",
+        "json": 188,
+        "source": 91,
+        "compact": 63
+      },
+      {
+        "file": "fizzbuzz",
+        "json": 170,
+        "source": 89,
+        "compact": 59
+      },
+      {
+        "file": "gcd",
+        "json": 159,
+        "source": 79,
+        "compact": 50
+      },
+      {
+        "file": "heap",
+        "json": 160,
+        "source": 96,
+        "compact": 64
+      },
+      {
+        "file": "mean",
+        "json": 200,
+        "source": 123,
+        "compact": 85
+      },
+      {
+        "file": "sort",
+        "json": 264,
+        "source": 138,
+        "compact": 96
+      }
+    ],
+    "totals": {
+      "json": 1374,
+      "source": 739,
+      "compact": 497
+    }
+  },
+  "selection": {
+    "job": "examples/select.json",
+    "windows": {
+      "ok": true,
+      "pass": true,
+      "engine": "windows-x64",
+      "unit": "ns per suite",
+      "rounds": 7,
+      "timedCases": 3,
+      "checked": 3,
+      "heldOut": 2,
+      "winner": "formula",
+      "program": "@n:=arg(0);^n*(n+1)/2",
+      "effects": {
+        "reads": [],
+        "writes": [],
+        "appends": []
+      },
+      "ranking": [
+        {
+          "name": "formula",
+          "edits": [
+            {
+              "path": "/functions/main/body/1/1/1/2/0",
+              "before": "sub",
+              "after": "add",
+              "kind": "operator"
+            }
+          ],
+          "attempts": 9,
+          "samplesNs": [
+            18.32,
+            17.93,
+            18.1,
+            18.54,
+            18.2,
+            17.93,
+            18.02
+          ],
+          "batches": [
+            [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536
+            ],
+            [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536
+            ],
+            [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536
+            ]
+          ],
+          "medianNs": 18.1,
+          "relative": 1
+        },
+        {
+          "name": "loop",
+          "edits": [],
+          "attempts": 0,
+          "samplesNs": [
+            3343.26,
+            2323.45,
+            1902.98,
+            1895.87,
+            1895.17,
+            1895.3,
+            2545.08
+          ],
+          "batches": [
+            [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536
+            ],
+            [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536
+            ],
+            [
+              1024,
+              1024,
+              1024,
+              1024,
+              1024,
+              1024,
+              1024
+            ]
+          ],
+          "medianNs": 1902.98,
+          "relative": 105.13701657458563
+        }
+      ],
+      "rejected": [
+        {
+          "name": "square",
+          "reason": "NO_MATCH",
+          "failed": {
+            "pass": false,
+            "index": 1,
+            "mismatch": [
+              "value"
+            ],
+            "actual": {
+              "stdout": "",
+              "exitCode": 16,
+              "value": "16",
+              "files": {}
+            },
+            "expected": {
+              "value": "10"
+            }
+          }
+        }
+      ],
+      "artifacts": []
+    },
+    "linuxDocker": {
+      "ok": true,
+      "pass": true,
+      "engine": "linux-x64",
+      "unit": "ns per suite",
+      "rounds": 7,
+      "timedCases": 3,
+      "checked": 3,
+      "heldOut": 2,
+      "winner": "formula",
+      "program": "@n:=arg(0);^n*(n+1)/2",
+      "effects": {
+        "reads": [],
+        "writes": [],
+        "appends": []
+      },
+      "ranking": [
+        {
+          "name": "formula",
+          "edits": [
+            {
+              "path": "/functions/main/body/1/1/1/2/0",
+              "before": "sub",
+              "after": "add",
+              "kind": "operator"
+            }
+          ],
+          "attempts": 9,
+          "samplesNs": [
+            21.28,
+            19.62,
+            20.17,
+            22.86,
+            18.34,
+            17.18,
+            17
+          ],
+          "batches": [
+            [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536
+            ],
+            [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536
+            ],
+            [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536
+            ]
+          ],
+          "medianNs": 19.62,
+          "relative": 1
+        },
+        {
+          "name": "loop",
+          "edits": [],
+          "attempts": 0,
+          "samplesNs": [
+            1450.35,
+            1167.47,
+            2020.85,
+            1872.4,
+            1726.58,
+            1562.18,
+            1308.47
+          ],
+          "batches": [
+            [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536
+            ],
+            [
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536,
+              65536
+            ],
+            [
+              1024,
+              1024,
+              1024,
+              1024,
+              1024,
+              1024,
+              1024
+            ]
+          ],
+          "medianNs": 1562.18,
+          "relative": 79.62181447502549
+        }
+      ],
+      "rejected": [
+        {
+          "name": "square",
+          "reason": "NO_MATCH",
+          "failed": {
+            "pass": false,
+            "index": 1,
+            "mismatch": [
+              "value"
+            ],
+            "actual": {
+              "stdout": "",
+              "exitCode": 16,
+              "value": "16",
+              "files": {}
+            },
+            "expected": {
+              "value": "10"
+            }
+          }
+        }
+      ],
+      "artifacts": []
+    }
+  }
+}

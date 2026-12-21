@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NØA 0.5 · Langage de programmation pour les agents IA</title>
+<title>NØA 0.6 · Langage de programmation pour les agents IA</title>
 <style>
 *{box-sizing:border-box}
 :root{--accent:#6745db;--ink:#1d2036;--sub:#626b82;--line:#dfe1ed;--tint:#f0ecff}
@@ -129,19 +129,80 @@ footer details{border:0}
 #optimizations{line-height:1.8}
 .studioGrid .foot{font-size:13px}
 @media(max-width:900px){.studioGrid{grid-template-columns:1fr}#programSource{min-height:365px}.mode button{padding:6px 8px}}
+.agentGrid{grid-template-columns:1.04fr 1fr}
+#lab h1{font-size:25px}
+#lab .editor{background:#191c32}
+#lab .codeBox{padding:14px 20px 2px}
+#lab .codeBox label{font-weight:600;color:#d0c7fb}
+.codeBox textarea{background:#111429;color:#eae7ff;border:1px solid #3c405c;padding:12px 14px;min-height:54px;height:60px;margin-top:6px;line-height:1.5}
+#lab .editor .foot{margin-top:16px}
+#lab input{accent-color:var(--accent)}
+#lab .editor details{border-color:#34364a}
+#lab .editor summary{padding:14px 20px;color:#d3d5ec}
+#labCases{background:#101324;color:#e7e4ff;border:0;height:232px;font-size:13px;border-radius:0}
+#labStatus{max-width:100%;overflow-wrap:anywhere}
+#labResults{padding:0 20px}
+.rank{padding:16px 0;border-bottom:1px solid #ebeaf3;overflow-wrap:anywhere}
+.rank .track{height:6px;background:#edf0f7;border-radius:6px;margin:9px 0}
+.track i{display:block;height:100%;background:#a4a8c0;border-radius:6px;min-width:3px}
+.rank:first-child i{background:#6745db}
+.rank .edit{color:#17745e;background:#e6f7f1;border-radius:6px;padding:2px 8px;font-size:12px}
+.rank.reject{color:#9e3f40;border:0}
+#labWinner{padding:16px 20px;background:#f4f1ff;overflow-wrap:anywhere}
+#labCode{font-size:16px;color:#4f31ad;font-weight:bold;margin:7px 0 14px}
+.tokens{display:flex;align-items:center;gap:24px;padding:18px 22px;flex-wrap:wrap}
+.tokens strong{font-size:22px;display:block;font-variant-numeric:tabular-nums}
+.tokens .amount{border-left:1px solid var(--line);padding-left:22px}
+.tokens .saved{color:#6745db}
+#labResponse{padding:14px 18px;font-size:13px;max-height:300px;background:#f9f9ff;margin:0}
+@media(max-width:900px){.agentGrid{grid-template-columns:1fr}.tokens{gap:14px}.tokens .amount{padding-left:10px}.tokens .grow{min-width:100%}}
+@media(max-width:540px){#lab h1{font-size:21px;width:100%}.tokens{padding:14px}.tokens strong{font-size:17px}.tokens small{font-size:11px}}
 </style>
 </head>
 <body>
 <header><div class="wrap row">
   <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6547de"/><path d="M8 23V9L24 23V9" stroke="white" fill="none" stroke-width="2.5"/><g fill="white"><circle cx="8" cy="23" r="2.6"/><circle cx="24" cy="9" r="2.6"/></g></svg>
-  <b class="logo">NØA</b><span class="tag">v0.5</span>
+  <b class="logo">NØA</b><span class="tag">v0.6</span>
   <span class="muted wide">Langage de programmation pour les agents IA</span>
   <span class="grow"></span>
-  <div class="mode"><button id="showStudio" aria-pressed="true">Programmes</button><button id="showGraphs" aria-pressed="false">Graphes</button></div>
+  <div class="mode"><button id="showLab" aria-pressed="true">Agents IA</button><button id="showStudio" aria-pressed="false">Programmes</button><button id="showGraphs" aria-pressed="false">Graphes</button></div>
   <div id="graphFiles" hidden><button id="openFile">Importer</button><input hidden type="file" id="file" accept=".json">
   <button id="save">Exporter ↓</button></div>
 </div></header>
-<main class="wrap" id="studio">
+<main class="wrap" id="lab">
+  <nav class="row"><h1>Comparer les solutions</h1><span class="grow"></span>
+    <button id="labReset" class="text">Réinitialiser</button>
+    <button id="labExport">Requête JSON ↓</button><button id="labRun" class="primary">Tester et classer</button>
+  </nav>
+  <p class="muted">Exemple · Calculer la somme de 1 à n. Modifiez les programmes ou les tests pour observer les corrections et le classement.</p>
+  <div class="grid agentGrid">
+    <section class="editor">
+      <div class="bar row">Programmes candidats <span class="grow"></span><label><input id="labRepair" type="checkbox" checked> Correction automatique</label></div>
+      <div id="labCandidates"></div>
+      <div class="foot row"><span><code>@</code> commence le programme · <code>:=</code> déclare · <code>^</code> renvoie</span></div>
+      <details><summary id="caseLabel">Tests et validation · JSON</summary><textarea id="labCases" aria-label="Cas de test et de validation" spellcheck="false"></textarea></details>
+    </section>
+    <section>
+      <div class="bar row">Classement <span class="grow"></span><span class="tag" id="labStatus" role="status"></span></div>
+      <div id="labResults"></div>
+      <div id="labWinner" hidden>
+        <strong>Programme retenu</strong>
+        <pre id="labCode"></pre>
+        <div class="row"><button id="labOpen" class="primary">Ouvrir dans le compilateur →</button><button id="labSave" class="text">Enregistrer ↓</button></div>
+      </div>
+      <details id="labDetails" hidden><summary>Réponse JSON de l’agent</summary><pre id="labResponse"></pre></details>
+    </section>
+  </div>
+  <section class="tokens">
+    <div class="grow"><b>Coût en tokens des 8 exemples du dépôt</b><br><small>Mesure avec o200k_base · Programmes seuls, hors requêtes</small></div>
+    <div class="amount"><small>JSON minifié</small><strong>1 374</strong></div>
+    <div class="amount"><small>Source .noa</small><strong>739</strong></div>
+    <div class="amount saved"><small>Format @</small><strong>497</strong></div>
+    <div class="amount saved"><small>Face au JSON</small><strong>−63,8 %</strong></div>
+  </section>
+  <footer class="muted">Le navigateur mesure la médiane de 7 séries dans l’interpréteur. Les cas de validation peuvent éliminer un candidat. Leurs temps sont exclus du classement. Pour mesurer du code machine de confiance, lancez <code>node cli.js select examples/select.json --native</code>.</footer>
+</main>
+<main class="wrap" id="studio" hidden>
   <nav class="row"><h1>Compilateur</h1>
     <select id="target" aria-label="Cible de compilation"><option value="windows-x64">Windows x64</option><option value="linux-x64">Linux x64</option></select>
     <span class="grow"></span>
@@ -157,6 +218,7 @@ footer details{border:0}
     <section class="editor">
       <div class="row bar"><span id="sourceName" class="mono"></span><span class="grow"></span>
         <button id="sourceType">Voir le JSON</button>
+        <button id="shorten" class="text">Compacter @</button>
         <button id="openSource" class="text">Importer</button><input type="file" id="sourceFile" accept=".noa,.json" hidden>
         <button id="saveSource" class="text">Enregistrer ↓</button>
       </div>
@@ -248,8 +310,10 @@ footer details{border:0}
 <p>La synthèse énumère des suites de fonctions à une entrée et affiche jusqu’à 16 solutions de longueur minimale. Ajoutez des exemples pour lever les ambiguïtés. Les résultats utilisent les nombres flottants de JavaScript. Le moteur fonctionne hors ligne, sans modèle neuronal. Exportez votre programme avant de fermer la page.</p>
 </div></details>
 </footer></main>
-<script>
+<script id="core">
 /*CORE*/
+</script>
+<script>
 /*APP*/
 </script>
 </body></html>

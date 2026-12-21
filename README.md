@@ -1,16 +1,65 @@
 # NØA · A programming language for AI agents
 
-**An agent can send a program, its allowed file paths and its tests in one JSON request.** NØA checks the program, runs each case with fresh virtual files and returns native Windows and Linux executables only when every case passes.
+**An agent can propose several short programs, repair mistakes against examples and keep the fastest solution that passes its tests.** NØA 0.6 compiles the result directly to Windows and Linux x86-64.
 
-[Agent example](examples/agent.json) · [Protocol](PROTOCOL.md) · [Language guide](LANGUAGE.md) · [Offline playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Français](README.fr.md)
+[Download the offline playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Agent request](examples/select.json) · [Protocol](PROTOCOL.md) · [Benchmarks](BENCHMARKS.md) · [Français](README.fr.md)
 
-## Give an agent a task
+## Three candidates, one answer
 
-Suppose an agent needs to compute the mean of a file of readings. The result should be `14.5` for three readings, an empty file should return status 1, and a missing file should produce a specific error. [This request](examples/agent.json) contains the entire algorithm and those three cases. Run it with Node.js 22+ from a fresh clone.
+Ask an agent to sum the integers from 1 to `n`. It submits a loop, a formula with an off-by-one error and a square. Give NØA three examples to work with and reserve two more for validation.
+
+| Candidate | Compact source | Outcome on the example |
+| --- | --- | --- |
+| Loop | `@n:=arg(0);s:=0;for i:1..n+1{s+=i}^s` | Passes all five cases |
+| Formula | `@n:=arg(0);^n*(n-1)/2` | Repaired to `n*(n+1)/2` and fastest on both test hosts |
+| Square | `@n:=arg(0);^n*n` | Rejected after returning 16 instead of 10 for 4 |
+
+Try the [complete task](examples/select.json) with Node.js 22+. The compiler and agent runtime have no packages to install.
 
 ```sh
 git clone https://github.com/ysfAskri/noa.git
 cd noa
+node cli.js select examples/select.json
+```
+
+The result contains the winning program, a ranked list of timings, the edit history and rejected candidates. In the [offline playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html), open **Agents IA**, change a candidate and click **Tester et classer**. Turn off automatic repair to see which solution survives.
+
+![The offline playground comparing three NØA programs in the browser VM. The formula wins after a one-operator repair.](lab.png)
+
+## Write less, test more
+
+On the eight bundled examples the compact syntax used **497 tokens** with `o200k_base`, down from 739 in formatted NØA and 1,374 in minified parser JSON. This counts program bodies only. [Reproduce the measurements](BENCHMARKS.md) or [learn the syntax](LANGUAGE.md).
+
+```sh
+node cli.js compact examples/energy.noa
+node cli.js repair examples/repair.json
+node cli.js select examples/select.json --native
+```
+
+- **`compact`** produces a short `@` program and checks the round trip. An agent can also write this form directly anywhere source is accepted.
+- **`repair`** tries local edits within a fixed budget. The first passing proposal faces the reserved tests. A failure there vetoes it. Results include the exact change and its location.
+- **`select`** ranks validated candidates by the median of seven measurements. JSON and browser requests use the reference VM. The explicit local `--native` command runs trusted numeric code on the host CPU. It checks full return values and times repeated calls inside the process.
+
+A faster program on these inputs may behave differently elsewhere. The sample formula assumes nonnegative inputs small enough to avoid signed overflow. Supply representative tests, especially boundary cases. Run untrusted native code in isolation.
+
+## Connect an agent
+
+```js
+const noa = require("./noa");
+const job = require("./examples/select.json");
+const result = noa.request({ ...job, targets: ["windows-x64", "linux-x64"] });
+if (!result.ok) console.log(result.error);
+else if (!result.pass) console.log(result.rejected);
+else console.log(result.winner, result.program, result.artifacts.map(a => a.format));
+```
+
+Omit `targets` to keep binary data out of the model context. `node cli.js` also accepts the same JSON on standard input. [The protocol](PROTOCOL.md) describes the exact request and response fields.
+
+## Compile a program with virtual files
+
+Suppose an agent needs to compute the mean of a file of readings. The result should be `14.5` for three readings, an empty file should return status 1, and a missing file should produce a specific error. [This request](examples/agent.json) contains the entire algorithm and those three cases. Run it from the project directory.
+
+```sh
 node cli.js < examples/agent.json
 ```
 
@@ -38,7 +87,7 @@ Change the first expected file to `"mean.txt": "15\n"`. The response now contain
 
 ## What runs on the machine
 
-**NØA 0.5** adds binary64 floats, resizable arrays, byte buffers and file I/O. Both [structured JSON](examples/agent.json) and [text](examples/mean.noa) use the same type checker and compiler. Here is the core calculation in text form.
+NØA supports binary64 floats, resizable arrays, byte buffers and file I/O. Both [structured JSON](examples/agent.json) and [text](examples/mean.noa) use the same type checker and compiler. Here is the core calculation in text form.
 
 ```text
 fn main() {
@@ -155,7 +204,7 @@ An agent sends one JSON request to `node cli.js` on standard input and reads one
 | Goal | Actions |
 | --- | --- |
 | Discover the instruction set and check types | `describe`, `check` |
-| Parse structured source, test before compiling or emit directly | `parse`, `compile`, `emitExe` |
+| Parse structured source, test before compiling or emit directly | `parse`, `compact`, `repair`, `select`, `compile`, `emitExe` |
 | Generate, refactor or repair a program | `synthesize`, `factor`, `patch` |
 | Execute and inspect intermediate values | `run`, `trace` |
 | Check examples or find a counterexample on a finite domain | `verify`, `audit` |
@@ -176,6 +225,7 @@ Use Node.js 22 or newer. No install step is needed.
 node test.js
 node test-exe.js
 node test-v5.js
+node test-v6.js
 node test-x64.js --static
 node benchmark.js
 node build.js
@@ -187,7 +237,7 @@ To run the Linux x64 suite in Docker, use the following command from the reposit
 docker run --rm --network none --user node --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges --tmpfs /tmp:rw,exec,size=128m \
   --mount "type=bind,src=$PWD,dst=/src,readonly" -w /tmp \
-  node:24.21.0-trixie-slim sh -ec 'node /src/test-v5.js; node /src/test-exe.js; node /src/test.js; node /src/test-x64.js --static'
+  node:24.21.0-trixie-slim sh -ec 'node /src/test-v6.js; node /src/test-v5.js; node /src/test-exe.js; node /src/test.js; node /src/test-x64.js --static'
 ```
 
 The build embeds the [agent runtime](noa.js), emitters, examples and [playground logic](app.js) in a single HTML file. On Windows x64 with Python, run `node test-x64.js` for native execution tests. These checks are experimental and do not provide a general proof of correctness.
