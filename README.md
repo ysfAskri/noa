@@ -1,8 +1,23 @@
 # NØA · A programming language for AI agents
 
-**An agent can propose several short programs, repair mistakes against examples and keep the fastest solution that passes its tests.** NØA 0.6 compiles the result directly to Windows and Linux x86-64.
+**An agent can propose several short programs, repair mistakes against examples and keep the fastest solution that passes its tests.** NØA 0.7 compiles the result directly to Windows and Linux x86-64.
 
 [Download the offline playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Agent request](examples/select.json) · [Protocol](PROTOCOL.md) · [Benchmarks](BENCHMARKS.md) · [Français](README.fr.md)
+
+## A smaller prompt for each task
+
+Give the agent a short syntax reference selected from its task description. A final expression returns the result. The compiler turns integer reductions into loops and emits native machine code.
+
+```js
+const noa = require("./noa");
+const task = "Sum the squared digits of a nonnegative integer";
+const { guide } = noa.request({ action: "guide", task });
+// Include guide in the prompt. Test the returned program locally.
+const program = "@sum(d,digits(arg(0)),d*d)";
+console.log(noa.request({ action: "run", program, args: [123] }).value); // "14"
+```
+
+**How much does this save?** We asked Claude Opus 5.5 to solve the same 100 integer problems in NØA and Python twice. With the shorter reference, NØA used **8,690 API tokens** against Python’s **8,900**. With the full reference, it used 75 more than Python. NØA cost more in both trials because of output tokens. All 200 NØA bodies compiled. NØA solved 99/100 on each first attempt and Python solved 100/100. [See both trials, costs and execution times](BENCHMARKS.md).
 
 ## Three candidates, one answer
 
@@ -28,7 +43,7 @@ The result contains the winning program, a ranked list of timings, the edit hist
 
 ## Write less, test more
 
-On the eight bundled examples the compact syntax used **497 tokens** with `o200k_base`, down from 739 in formatted NØA and 1,374 in minified parser JSON. This counts program bodies only. [Reproduce the measurements](BENCHMARKS.md) or [learn the syntax](LANGUAGE.md).
+On the eight bundled examples the compact syntax used **485 tokens** with `o200k_base`, down from 739 in formatted NØA and 1,374 in minified parser JSON. This counts program bodies only. [Reproduce the measurements](BENCHMARKS.md) or [learn the syntax](LANGUAGE.md).
 
 ```sh
 node cli.js compact examples/energy.noa
@@ -226,6 +241,7 @@ node test.js
 node test-exe.js
 node test-v5.js
 node test-v6.js
+node test-v7.js
 node test-x64.js --static
 node benchmark.js
 node build.js
@@ -237,7 +253,7 @@ To run the Linux x64 suite in Docker, use the following command from the reposit
 docker run --rm --network none --user node --read-only --cap-drop=ALL \
   --security-opt=no-new-privileges --tmpfs /tmp:rw,exec,size=128m \
   --mount "type=bind,src=$PWD,dst=/src,readonly" -w /tmp \
-  node:24.21.0-trixie-slim sh -ec 'node /src/test-v6.js; node /src/test-v5.js; node /src/test-exe.js; node /src/test.js; node /src/test-x64.js --static'
+  node:24.21.0-trixie-slim sh -ec 'node /src/test-v7.js; node /src/test-v6.js; node /src/test-v5.js; node /src/test-exe.js; node /src/test.js; node /src/test-x64.js --static'
 ```
 
 The build embeds the [agent runtime](noa.js), emitters, examples and [playground logic](app.js) in a single HTML file. On Windows x64 with Python, run `node test-x64.js` for native execution tests. These checks are experimental and do not provide a general proof of correctness.

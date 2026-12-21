@@ -94,7 +94,7 @@ function NOAAgents({lang,compact,verify,fail,record,exe}) {
       for(const [index,t] of list.entries()) {
         const e=t?.expected;
         if(!record(e)||!Object.keys(e).length||Object.keys(e).some(k=>!["value","stdout","exitCode","files","error"].includes(k))
-            || (e.error!==undefined && !["DIV_ZERO","RECURSION","OUTPUT","BOUNDS","MEMORY","FLOAT","FREED","FILE","NUMBER"].includes(e.error)))
+            || (e.error!==undefined && !["DIV_ZERO","RECURSION","OUTPUT","BOUNDS","MEMORY","FLOAT","FREED","FILE","NUMBER","DOMAIN"].includes(e.error)))
           fail("CASE","Résultat attendu invalide",{index});
         if(t.args!==undefined && !Array.isArray(t.args)) fail("ARGS","Liste d’arguments attendue",{index});
         if(t.files!==undefined && !record(t.files)) fail("FILES","Fichiers virtuels attendus",{index});

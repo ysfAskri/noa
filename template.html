@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NØA 0.6 · Langage de programmation pour les agents IA</title>
+<title>NØA 0.7 · Langage de programmation pour les agents IA</title>
 <style>
 *{box-sizing:border-box}
 :root{--accent:#6745db;--ink:#1d2036;--sub:#626b82;--line:#dfe1ed;--tint:#f0ecff}
@@ -155,6 +155,9 @@ footer details{border:0}
 .tokens .amount{border-left:1px solid var(--line);padding-left:22px}
 .tokens .saved{color:#6745db}
 #labResponse{padding:14px 18px;font-size:13px;max-height:300px;background:#f9f9ff;margin:0}
+#guideTask{min-height:64px;height:68px;margin:6px 0 10px}
+#guideCard{margin-top:16px}
+#guideCode{background:#f4f1ff;color:#413371;padding:14px;border-radius:8px;margin:8px 0}
 @media(max-width:900px){.agentGrid{grid-template-columns:1fr}.tokens{gap:14px}.tokens .amount{padding-left:10px}.tokens .grow{min-width:100%}}
 @media(max-width:540px){#lab h1{font-size:21px;width:100%}.tokens{padding:14px}.tokens strong{font-size:17px}.tokens small{font-size:11px}}
 </style>
@@ -162,7 +165,7 @@ footer details{border:0}
 <body>
 <header><div class="wrap row">
   <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6547de"/><path d="M8 23V9L24 23V9" stroke="white" fill="none" stroke-width="2.5"/><g fill="white"><circle cx="8" cy="23" r="2.6"/><circle cx="24" cy="9" r="2.6"/></g></svg>
-  <b class="logo">NØA</b><span class="tag">v0.6</span>
+  <b class="logo">NØA</b><span class="tag">v0.7</span>
   <span class="muted wide">Langage de programmation pour les agents IA</span>
   <span class="grow"></span>
   <div class="mode"><button id="showLab" aria-pressed="true">Agents IA</button><button id="showStudio" aria-pressed="false">Programmes</button><button id="showGraphs" aria-pressed="false">Graphes</button></div>
@@ -179,7 +182,7 @@ footer details{border:0}
     <section class="editor">
       <div class="bar row">Programmes candidats <span class="grow"></span><label><input id="labRepair" type="checkbox" checked> Correction automatique</label></div>
       <div id="labCandidates"></div>
-      <div class="foot row"><span><code>@</code> commence le programme · <code>:=</code> déclare · <code>^</code> renvoie</span></div>
+      <div class="foot row"><span><code>@</code> commence le programme · <code>:=</code> déclare · La dernière expression renvoie le résultat</span></div>
       <details><summary id="caseLabel">Tests et validation · JSON</summary><textarea id="labCases" aria-label="Cas de test et de validation" spellcheck="false"></textarea></details>
     </section>
     <section>
@@ -197,8 +200,16 @@ footer details{border:0}
     <div class="grow"><b>Coût en tokens des 8 exemples du dépôt</b><br><small>Mesure avec o200k_base · Programmes seuls, hors requêtes</small></div>
     <div class="amount"><small>JSON minifié</small><strong>1 374</strong></div>
     <div class="amount"><small>Source .noa</small><strong>739</strong></div>
-    <div class="amount saved"><small>Format @</small><strong>497</strong></div>
-    <div class="amount saved"><small>Face au JSON</small><strong>−63,8 %</strong></div>
+    <div class="amount saved"><small>Format @</small><strong>485</strong></div>
+    <div class="amount saved"><small>Face au JSON</small><strong>−64,7 %</strong></div>
+  </section>
+  <section class="pad" id="guideCard">
+    <div class="row"><strong>Fiche de syntaxe pour l’agent</strong><span class="tag">0.7</span><span class="grow"></span>
+      <label><input id="guideAll" type="checkbox"> Fiche complète</label><button id="guideSave" class="text">Enregistrer ↓</button></div>
+    <label class="muted" for="guideTask">Décrivez le calcul. NØA choisit localement les indications de syntaxe à joindre à la requête.</label>
+    <textarea id="guideTask" spellcheck="false">Calculer la somme des chiffres du nombre entré.</textarea>
+    <pre id="guideCode" aria-live="polite"></pre>
+    <small>La fiche est en anglais. Aucun modèle ni appel réseau n’est nécessaire pour la générer.</small>
   </section>
   <footer class="muted">Le navigateur mesure la médiane de 7 séries dans l’interpréteur. Les cas de validation peuvent éliminer un candidat. Leurs temps sont exclus du classement. Pour mesurer du code machine de confiance, lancez <code>node cli.js select examples/select.json --native</code>.</footer>
 </main>

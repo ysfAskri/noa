@@ -1,8 +1,23 @@
 # NØA · Un langage de programmation pour les agents IA
 
-**NØA 0.6 permet à un agent de proposer plusieurs programmes courts, de corriger des erreurs à partir d’exemples et de sélectionner la solution valide la plus rapide sur les entrées fournies.**
+**NØA 0.7 permet à un agent de proposer plusieurs programmes courts, de corriger des erreurs à partir d’exemples et de sélectionner la solution valide la plus rapide sur les entrées fournies.**
 
 [Atelier hors ligne](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Requête de sélection](examples/select.json) · [Protocole](PROTOCOL.md) · [Guide du langage](LANGUAGE.md) · [Mesures](BENCHMARKS.md)
+
+## Envoyer à l’agent une fiche adaptée au problème
+
+La commande `guide` choisit les rappels de syntaxe utiles à partir de l’énoncé. En mode compact, la dernière expression renvoie le résultat. Le compilateur transforme les réductions en boucles et émet directement le code machine.
+
+```js
+const noa = require("./noa");
+const task = "Somme des carrés des chiffres d’un entier positif";
+const { guide } = noa.request({ action: "guide", task });
+// Envoyez guide avec l’énoncé, puis testez la proposition de l’agent.
+const program = "@sum(d,digits(arg(0)),d*d)";
+console.log(noa.request({ action: "run", program, args: [123] }).value); // "14"
+```
+
+**Combien de tokens gagne-t-on face à Python ?** Sur les mêmes 100 problèmes de calcul entier avec Claude Opus 5.5, la fiche courte donne **8 690 tokens API en NØA contre 8 900 en Python**. Avec la fiche complète, NØA en utilise 75 de plus que Python. Le coût estimé de NØA reste supérieur dans les deux essais car le modèle consomme davantage de tokens en sortie. Les 200 programmes NØA compilent. À chaque essai, NØA réussit 99 problèmes sur 100 au premier passage et Python 100. [Consulter les deux essais et les temps d’exécution](BENCHMARKS.md).
 
 ## Commencer par une compétition entre trois programmes
 
@@ -21,7 +36,7 @@ node cli.js select examples/select.json
 node cli.js select examples/select.json --native
 ```
 
-Le format court commence par `@`. Le programme `@n:=arg(0);^n*(n+1)/2` lit le premier argument et renvoie la somme. La forme `:=` déclare une variable et `^` renvoie une valeur. Sur les huit exemples du dépôt, le compteur `o200k_base` donne 497 tokens pour ce format, 739 pour les sources et 1 374 pour le JSON minifié. Le comptage exclut les requêtes et les tests.
+Le format court commence par `@`. Le programme `@n:=arg(0);^n*(n+1)/2` lit le premier argument et renvoie la somme. La forme `:=` déclare une variable et `^` renvoie une valeur. Sur les huit exemples du dépôt, le compteur `o200k_base` donne 485 tokens pour ce format, 739 pour les sources et 1 374 pour le JSON minifié. Le comptage exclut les requêtes et les tests.
 
 L’action `repair` essaie des corrections locales et renvoie leur historique. Le nombre d’essais est limité à 48 par défaut. L’action `select` compare deux à huit programmes et classe les candidats validés selon la médiane de sept mesures. La requête JSON et l’atelier mesurent l’interpréteur. Pour obtenir les exécutables du gagnant, ajoutez `"targets": ["windows-x64", "linux-x64"]` à la requête.
 
@@ -119,6 +134,7 @@ node test.js
 node test-exe.js
 node test-v5.js
 node test-v6.js
+node test-v7.js
 node test-x64.js
 node benchmark-x64.js
 node benchmark.js

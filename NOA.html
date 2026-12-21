@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NØA 0.6 · Langage de programmation pour les agents IA</title>
+<title>NØA 0.7 · Langage de programmation pour les agents IA</title>
 <style>
 *{box-sizing:border-box}
 :root{--accent:#6745db;--ink:#1d2036;--sub:#626b82;--line:#dfe1ed;--tint:#f0ecff}
@@ -155,6 +155,9 @@ footer details{border:0}
 .tokens .amount{border-left:1px solid var(--line);padding-left:22px}
 .tokens .saved{color:#6745db}
 #labResponse{padding:14px 18px;font-size:13px;max-height:300px;background:#f9f9ff;margin:0}
+#guideTask{min-height:64px;height:68px;margin:6px 0 10px}
+#guideCard{margin-top:16px}
+#guideCode{background:#f4f1ff;color:#413371;padding:14px;border-radius:8px;margin:8px 0}
 @media(max-width:900px){.agentGrid{grid-template-columns:1fr}.tokens{gap:14px}.tokens .amount{padding-left:10px}.tokens .grow{min-width:100%}}
 @media(max-width:540px){#lab h1{font-size:21px;width:100%}.tokens{padding:14px}.tokens strong{font-size:17px}.tokens small{font-size:11px}}
 </style>
@@ -162,7 +165,7 @@ footer details{border:0}
 <body>
 <header><div class="wrap row">
   <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6547de"/><path d="M8 23V9L24 23V9" stroke="white" fill="none" stroke-width="2.5"/><g fill="white"><circle cx="8" cy="23" r="2.6"/><circle cx="24" cy="9" r="2.6"/></g></svg>
-  <b class="logo">NØA</b><span class="tag">v0.6</span>
+  <b class="logo">NØA</b><span class="tag">v0.7</span>
   <span class="muted wide">Langage de programmation pour les agents IA</span>
   <span class="grow"></span>
   <div class="mode"><button id="showLab" aria-pressed="true">Agents IA</button><button id="showStudio" aria-pressed="false">Programmes</button><button id="showGraphs" aria-pressed="false">Graphes</button></div>
@@ -179,7 +182,7 @@ footer details{border:0}
     <section class="editor">
       <div class="bar row">Programmes candidats <span class="grow"></span><label><input id="labRepair" type="checkbox" checked> Correction automatique</label></div>
       <div id="labCandidates"></div>
-      <div class="foot row"><span><code>@</code> commence le programme · <code>:=</code> déclare · <code>^</code> renvoie</span></div>
+      <div class="foot row"><span><code>@</code> commence le programme · <code>:=</code> déclare · La dernière expression renvoie le résultat</span></div>
       <details><summary id="caseLabel">Tests et validation · JSON</summary><textarea id="labCases" aria-label="Cas de test et de validation" spellcheck="false"></textarea></details>
     </section>
     <section>
@@ -197,8 +200,16 @@ footer details{border:0}
     <div class="grow"><b>Coût en tokens des 8 exemples du dépôt</b><br><small>Mesure avec o200k_base · Programmes seuls, hors requêtes</small></div>
     <div class="amount"><small>JSON minifié</small><strong>1 374</strong></div>
     <div class="amount"><small>Source .noa</small><strong>739</strong></div>
-    <div class="amount saved"><small>Format @</small><strong>497</strong></div>
-    <div class="amount saved"><small>Face au JSON</small><strong>−63,8 %</strong></div>
+    <div class="amount saved"><small>Format @</small><strong>485</strong></div>
+    <div class="amount saved"><small>Face au JSON</small><strong>−64,7 %</strong></div>
+  </section>
+  <section class="pad" id="guideCard">
+    <div class="row"><strong>Fiche de syntaxe pour l’agent</strong><span class="tag">0.7</span><span class="grow"></span>
+      <label><input id="guideAll" type="checkbox"> Fiche complète</label><button id="guideSave" class="text">Enregistrer ↓</button></div>
+    <label class="muted" for="guideTask">Décrivez le calcul. NØA choisit localement les indications de syntaxe à joindre à la requête.</label>
+    <textarea id="guideTask" spellcheck="false">Calculer la somme des chiffres du nombre entré.</textarea>
+    <pre id="guideCode" aria-live="polite"></pre>
+    <small>La fiche est en anglais. Aucun modèle ni appel réseau n’est nécessaire pour la générer.</small>
   </section>
   <footer class="muted">Le navigateur mesure la médiane de 7 séries dans l’interpréteur. Les cas de validation peuvent éliminer un candidat. Leurs temps sont exclus du classement. Pour mesurer du code machine de confiance, lancez <code>node cli.js select examples/select.json --native</code>.</footer>
 </main>
@@ -636,11 +647,70 @@ const NOAX64 = (() => {
 if (typeof module !== "undefined") module.exports = NOAX64;
 
 "use strict";
+// Ordinary NØA functions, compiled on first use. Calls are linked in a private
+// namespace so that a user's fn fib or fn min keeps its original meaning.
+const NOAStd=(()=>{
+  const definitions={
+    abs:"(x){if x<0{^-x}^x}",
+    sign:"(x){^(x>0)-(x<0)}",
+    min:"(x,y){if x<y{^x}^y}",
+    max:"(x,y){if x>y{^x}^y}",
+    clamp:"(x,l,h){if l>h{^invalid()}if x<l{^l}if x>h{^h}^x}",
+    ceildiv:"(x,y){^x/y+(x%y!=0&&(x<0)==(y<0))}",
+    gcd:"(x,y){while y!=0{t:=x%y;x=y;y=t}if x<0{^-x}^x}",
+    lcm:"(a,b){if !a||!b{^0}x:=a;y:=b;while y!=0{t:=x%y;x=y;y=t}r:=a/x*b;if r<0{^-r}^r}",
+    pow:"(x,n){if n<0{^invalid()}r:=1;while n{if n%2{r*=x}n/=2;x*=x}^r}",
+    isqrt:"(n){if n<0{^invalid()}if n<2{^n}l:=1;h:=3037000499;if n<h{h=n}while l<h{m:=l+(h-l+1)/2;if m<=n/m{l=m}else{h=m-1}}^l}",
+    fact:"(n){if n<0{^invalid()}if n>=66{^0}p:=1;for i:2..n+1{p*=i}^p}",
+    // Fast doubling on successive bits. All operations follow i64 wrapping.
+    fib:"(n){if n<0{^invalid()}a:=0;b:=1;p:=1;while p<=n/2{p*=2}while p{c:=a*(2*b-a);d:=a*a+b*b;if n/p%2{a=d;b=c+d}else{a=c;b=d}p/=2}^a}",
+    comb:"(n,k){if n<0||k<0||n>66{^invalid()}if k>n{^0}if k>n-k{k=n-k}r:=1;for i:1..k+1{m:=n-k+i;r=r/i*m+(r%i)*m/i}^r}",
+    bitlen:"(n){if n<0{^invalid()}r:=0;while n{n/=2;r+=1}^r}",
+    popcount:"(n){if n<0{^invalid()}r:=0;while n{r+=n%2;n/=2}^r}",
+    reverse:"(n,b){if n<0||b<2{^invalid()}r:=0;while n{r=r*b+n%b;n/=b}^r}"
+  };
+  const names=Object.keys(definitions);
+  const resolve=(name,parse)=>parse("@fn intrinsic"+definitions[name]).functions.intrinsic;
+  // This is the entire language-specific instruction used by the agent.
+  const guide="NØA 0.7: bare final C expression returns (integer /, ** power, ?:, comparisons yield 0/1). x:=0;while x<a{x+=1};x. Builtins: "+names.join(" ")+". sum/prod/min/max/count(i,lo,hi,expr) excludes hi; also (d,digits(a),expr) or (digits(a)).";
+  // Retrieval only selects parts of the public reference. It never uses an
+  // oracle, candidate programs, test fixtures or a problem number.
+  function brief(task) {
+    if(typeof task!=="string" || !task.trim() || task.length>65536)
+      throw Object.assign(Error("Énoncé attendu (1 à 65 536 caractères)"),{code:"TASK"});
+    const text=task.toLowerCase();
+    const hints=[
+      [/sign|signe|positiv|negativ/,"sign"],
+      [/clamp|bound|interval|range|borne/,"clamp"],
+      [/ceil|round up|arrondi|plafond|capacity|capacité/,"ceildiv"],
+      [/divis|multiple|common|commun|gcd|lcm|pgcd|ppcm/,"gcd lcm"],
+      [/square|root|carré|racine/,"isqrt"],
+      [/factorial|factoriel|binom|combination|choose/,"fact comb"],
+      [/fibo|lucas|suite|sequence|recurr/,"fib"],
+      [/bits?|binary|binaire|base (2|two)|power of (2|two)|puissance de (2|deux)/,"bitlen popcount"],
+      [/reverse|invers|palindrom|backwards/,"reverse"]
+    ];
+    const math=["abs","min","max",...hints.filter(([r])=>r.test(text)).map(([,s])=>s)];
+    let ref="NØA: last C integer expression returns (/ truncates, ** power, ?:). x:=0;while x<a{x+=1};x. Builtins "+math.join(" ")+".";
+    const digits=/digit|chiffre|decimal|décimal/.test(text);
+    if(digits || /sum|somme|product|produit|count|compte|range|interval|terms|termes/.test(text)) {
+      ref+=" sum/prod/count/min/max(i,lo,hi,expr) excludes hi.";
+      if(digits) ref+=" Also (digits(a)) or (d,digits(a),expr).";
+    }
+    return ref;
+  }
+  return {names,resolve,guide,brief};
+})();
+if(typeof module!=="undefined") module.exports=NOAStd;
+
+"use strict";
 // Surface syntax and structured JSON share one checked, lexical IR.
 const NOAProgram = (() => {
+  const std=typeof module!=="undefined"?require("./stdlib"):NOAStd;
   function fail(code,message,where={}) { throw Object.assign(Error(message),{code,...where}); }
   const ops = {
     "||":["or",1],"&&":["and",2],"==":["eq",3],"!=":["ne",3],
+    "|":["bor",2.25],"&":["band",2.5],"<<":["shl",4.5],">>":["shr",4.5],
     "<":["lt",4],"<=":["le",4],">":["gt",4],">=":["ge",4],
     "+":["add",5],"-":["sub",5],"*":["mul",6],"/":["div",6],"%":["mod",6]
   };
@@ -650,7 +720,7 @@ const NOAProgram = (() => {
   const valid = s => typeof s==="string" && /^[A-Za-z_][A-Za-z_0-9]{0,62}$/.test(s);
   function parse(source) {
     if (typeof source!=="string" || source.length>262144) fail("SOURCE","Source attendue, 256 K caractères maximum");
-    const re = /\s+|\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|(?:\d+\.\d+|\d+)(?:[eE][+-]?\d+)?|[A-Za-z_]\w*|\.\.|==|!=|<=|>=|&&|\|\||./gy;
+    const re = /\s+|\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|(?:\d+\.\d+|\d+)(?:[eE][+-]?\d+)?|[A-Za-z_]\w*|\.\.|\*\*|<<|>>|==|!=|<=|>=|&&|\|\||./gy;
     const tokens = [];
     for (const m of source.matchAll(re)) {
       if (!/^(?:\s|\/\/)/.test(m[0])) tokens.push({value:m[0],at:m.index});
@@ -699,13 +769,17 @@ const NOAProgram = (() => {
           x=["arg","len","f64","i64"].includes(id) ? [id,...values] : ["call",id,...values];
         }
       }
+      if(min<=7 && take("**")) x=["power",x,expr(7)];
       while (Object.hasOwn(ops,peek()) && ops[peek()][1]>=min) {
         const [op,rank]=ops[tokens[pos++].value];
-        x=[op,x,expr(rank+1)];
+        x=[op,x,expr(rank+0.125)];
+      }
+      if(min===0 && take("?")) {
+        const yes=expr();expect(":");x=["choose",x,yes,expr()];
       }
       return x;
     }
-    function block(implicit=false) {
+    function block(implicit=false,tail=false) {
       const rows=[]; if(!implicit) expect("{");
       while (implicit ? pos<tokens.length : !take("}")) {
         if(peek()===undefined) syntax("Bloc non fermé","}");
@@ -748,16 +822,21 @@ const NOAProgram = (() => {
               rows.push(["text",string()]);
             } else rows.push(["print",expr()]);
             expect(")");
-          } else if (tokens[pos+1]?.value==="[") {
-            const id=name();expect("[");const index=expr();expect("]");expect("=");
-            rows.push(["put",id,index,expr()]);
           } else if (compact && valid(peek()) && ["+","-","*","/","%"].includes(next) && tokens[pos+2]?.value==="=") {
             const id=name();pos+=2;rows.push(["set",id,[ops[next][0],id,expr()]]);
           } else if (tokens[pos+1]?.value==="=") {
             const id=name(); expect("="); rows.push(["set",id,expr()]);
-          } else rows.push(["do",expr()]);
+          } else {
+            const value=expr();
+            if(Array.isArray(value) && value[0]==="at" && take("="))
+              rows.push(["put",value[1],value[2],expr()]);
+            else rows.push([compact && tail && (peek()==="}" || peek()===undefined)?"return":"do",value]);
+          }
           if(!(compact && (peek()==="}" || peek()===undefined))) expect(";");
+          continue;
         }
+        // A single trailing separator after a complete block is optional.
+        take(";");
       }
       return rows;
     }
@@ -767,11 +846,12 @@ const NOAProgram = (() => {
       if (Object.hasOwn(functions,id)) syntax("Fonction répétée : "+id);
       const params=args(()=>{const p=name();return take(":")?[p,name()]:p;});
       const returns=take(":")?name():"i64";
-      functions[id]={params,returns,body:block()};
+      functions[id]={params,returns,body:block(false,true)};
+      take(";");
     }
     if(compact) {
       if(Object.hasOwn(functions,"main")) syntax("Le bloc principal est implicite après @");
-      functions.main={params:[],returns:"i64",body:block(true)};
+      functions.main={params:[],returns:"i64",body:block(true,true)};
     }
     return {functions};
   }
@@ -782,6 +862,10 @@ const NOAProgram = (() => {
       case "add": return wrap(a+b);
       case "sub": return wrap(a-b);
       case "mul": return wrap(a*b);
+      case "band":return a&b;
+      case "bor":return a|b;
+      case "shl":return wrap(a<<(b&63n));
+      case "shr":return a>>(b&63n);
       case "div": case "mod":
         if (b===0n) fail("DIV_ZERO","Division par zéro",{exitCode:70});
         return op==="div"?wrap(a/b):a%b;
@@ -806,6 +890,15 @@ const NOAProgram = (() => {
     const entries=Object.entries(functions);
     if (entries.length>128) fail("LIMIT","128 fonctions maximum");
     const table=new Map(),stats={folded:0,identities:0,deadBlocks:0,inlined:0,unusedFunctions:0};
+    function link(name) {
+      const key="$"+name;
+      if(!table.has(key)) {
+        const f=std.resolve(name,parse);
+        entries.push([key,f]);
+        table.set(key,{name:key,arity:f.params.length,types:f.params.map(()=>"i64"),returns:"i64",locals:[],cells:0,body:[]});
+      }
+      return key;
+    }
     for (const [id,f] of entries) {
       if (!valid(id) || builtins.includes(id) || !Array.isArray(f?.params) || f.params.length>4 ||
           (id==="main" && f.params.length) || !Array.isArray(f.body))
@@ -843,7 +936,7 @@ const NOAProgram = (() => {
         if (Array.isArray(p)) declare(p[0],p[1]); else declare(p);
       }
       function floating(x) {
-        return Array.isArray(x) && (["float","f64","fneg","fop"].includes(x[0]) ||
+        return Array.isArray(x) && (["float","f64","fneg","fop","chooseF"].includes(x[0]) ||
           (x[0]==="get" && fn.locals[x[1]]==="f64") || (x[0]==="at" && x[1].type==="f64") ||
           (x[0]==="call" && table.get(x[1]).returns==="f64"));
       }
@@ -851,6 +944,60 @@ const NOAProgram = (() => {
       const real=x=>floating(x)?x:["f64",x];
       const convert=(x,type)=>type==="f64"?real(x):integer(x);
       const truth=x=>floating(x)?["fcmp","ne",x,["float",0]]:x;
+      const digits=x=>Array.isArray(x) && x[0]==="call" && x[1]==="digits" && !Object.hasOwn(functions,"digits");
+      // Lower a reduction to a scoped loop in the existing IR. The bounds,
+      // digit source, base and each mapped value are evaluated exactly once.
+      function fold(kind,args,sub) {
+        const literal=args.length===1 && digits(args[0]);
+        const source=literal?args[0]:digits(args[1])?args[1]:null;
+        const slot=()=>{
+          if(fn.locals.length>=128) bad("Trop de variables dans la réduction");
+          return fn.locals.push(64)-1;
+        };
+        const get=i=>["get",i],set=(i,v)=>["set",i,v];
+        const acc=slot(),item=slot(),body=[set(acc,kind==="prod"?1n:0n)];
+        const extrema=kind==="min"||kind==="max",seen=extrema?slot():null;
+        if(extrema) body.push(set(seen,0n));
+        let lo,hi,n,base;
+        if(source) {
+          if((!literal && args.length!==3) || ![3,4].includes(source.length)) bad("digits(n, base?) attendu");
+          n=slot();base=slot();
+          body.push(set(n,integer(sub(source[2]))),set(base,source.length===4?integer(sub(source[3])):10n),
+            ["if",["or",["lt",get(n),0n],["lt",get(base),2n]],[["do",["domain"]]],[]]);
+        } else {
+          lo=integer(sub(args[1]));hi=integer(sub(args[2]));
+        }
+        scopes.push(new Map());
+        const i=literal?slot():declare(args[0]);
+        const mapped=literal?(kind==="count"?1n:get(i)):integer(sub(args.at(-1)));
+        scopes.pop();
+        const step=[set(item,mapped)];
+        if(extrema) {
+          step.push(["if",["or",["not",get(seen)],[kind==="min"?"lt":"gt",get(item),get(acc)]],
+            [set(acc,get(item)),set(seen,1n)],[]]);
+        } else {
+          step.push(set(acc,[kind==="prod"?"mul":"add",get(acc),kind==="count"?["ne",get(item),0n]:get(item)]));
+        }
+        if(source) {
+          body.push(["while",1n,[set(i,["mod",get(n),get(base)]),...step,set(n,["div",get(n),get(base)]),
+            ["if",["eq",get(n),0n],[["break"]],[]]]]);
+        } else body.push(["for",i,slot(),lo,hi,step]);
+        if(extrema) body.push(["if",["not",get(seen)],[["do",["domain"]]],[]]);
+        return ["fold",body,acc];
+      }
+      function intrinsic(name,args,sub) {
+        if(["sum","prod","min","max","count"].includes(name) &&
+            ((args.length===1 && digits(args[0])) || (args.length===3 && digits(args[1])) ||
+            (args.length===4 && typeof args[0]==="string" && (!["min","max"].includes(name) || !scopes.some(s=>s.has(args[0]))))))
+          return fold(name,args,sub);
+        if(!std.names.includes(name)) bad("Appel invalide : "+name);
+        const key=link(name);
+        if((name==="min" || name==="max") && args.length>=2 && args.length<=32)
+          return args.map(v=>integer(sub(v))).reduce((a,b)=>["call",key,a,b]);
+        if(name==="reverse" && args.length===1) args=[args[0],10];
+        if(args.length!==table.get(key).arity) bad("Arity · "+name);
+        return ["call",key,...args.map(v=>integer(sub(v)))];
+      }
       function pathName(path) {
         if(typeof path!=="string" || !path || path.length>240 || path.includes("\0")) bad("Chemin de fichier invalide");
         return path;
@@ -861,15 +1008,24 @@ const NOAProgram = (() => {
         if (Number.isSafeInteger(x)) return BigInt(x);
         if (!Array.isArray(x)) bad("Expression invalide");
         const [op,a,b]=x, sub=y=>expression(y,depth+1);
+        if(op==="power" && x.length===3) return intrinsic("pow",[a,b],sub);
+        if(op==="choose" && x.length===4) {
+          const test=truth(sub(a)),yes=sub(b),no=sub(x[3]);
+          return floating(yes)||floating(no)?["chooseF",test,real(yes),real(no)]:["choose",test,yes,no];
+        }
         if (op==="int" && x.length===2 && typeof a==="string" && /^-?\d{1,20}$/.test(a)) return wrap(BigInt(a));
         if (op==="float" && x.length===2 && Number.isFinite(a)) return ["float",a];
         if (op==="f64" && x.length===2) return real(sub(a));
         if (op==="i64" && x.length===2) {const v=sub(a);return floating(v)?["i64",v]:v;}
         if (op==="at" && x.length===3) return ["at",lookup(a,true),integer(sub(b))];
         if (op==="len" && x.length===2) {
+          if(digits(a)) return fold("count",[a],sub);
           const slot=lookup(a,true);return slot.heap?["len",slot]:BigInt(slot.length);
         }
         if (op==="call") {
+          if(id.startsWith("$") && a==="invalid" && x.length===2) return ["domain"];
+          if(!valid(a)) bad("Appel invalide : "+a);
+          if(!table.has(a)) return intrinsic(a,x.slice(2),sub);
           if (!table.has(a) || x.length!==table.get(a).arity+2) bad("Appel invalide : "+a);
           return ["call",a,...x.slice(2).map((v,i)=>convert(sub(v),table.get(a).types[i]))];
         }
@@ -884,7 +1040,7 @@ const NOAProgram = (() => {
         if (unary ? x.length!==2 : !binary.has(op) || x.length!==3) bad("Expression invalide : "+op,{operator:op});
         const l=sub(a),r=unary?undefined:sub(b);
         if (floating(l) || floating(r)) {
-          if (op==="mod") bad("Le reste exige deux entiers");
+          if (["mod","band","bor","shl","shr"].includes(op)) bad("Opération sur entiers requise");
           if (op==="neg") return ["fneg",l];
           if (op==="not") return ["not",truth(l)];
           if (op==="and" || op==="or") return [op,truth(l),truth(r)];
@@ -1156,6 +1312,9 @@ const NOAProgram = (() => {
         const [op,a,b,c]=x;
         if (op==="get") return values[a];
         if (op==="float") return a;
+        if (op==="domain") fail("DOMAIN","Argument hors domaine",{exitCode:81});
+        if (op==="choose" || op==="chooseF") return ev(a)?ev(b):ev(c);
+        if (op==="fold") {block(a);return values[b];}
         if (op==="f64") return Number(ev(a));
         if (op==="i64") {
           const v=ev(a);
@@ -1244,7 +1403,7 @@ const NOAProgram = (() => {
     }));
     return report;
   }
-  return {parse,prepare,run,runPrepared};
+  return {parse,prepare,run,runPrepared,guide:std.guide,brief:std.brief,math:std.names};
 })();
 if (typeof module!=="undefined") module.exports=NOAProgram;
 
@@ -1774,6 +1933,12 @@ const NOAExe = (() => {
       function expr(x) {
         if (typeof x==="bigint") return imm(A,x);
         const [op,a,b]=x;
+        if(op==="domain") return die(81);
+        if(op==="fold") {block(a);return load(b);}
+        if(op==="choose" || op==="chooseF") {
+          const no=fresh(),end=fresh();
+          cond(a,no);expr(b);jump(end);label(no);expr(x[3]);label(end);return;
+        }
         if (op==="float" || op==="f64" || op==="i64" || op==="fneg" || op==="fcmp" || op==="fop")
           return runtime.float(x,expr,pair);
         if (op==="get") return load(a);
@@ -1814,6 +1979,9 @@ const NOAExe = (() => {
         if (op==="add") return emit(0x4c,0x01,0xd0);
         if (op==="sub") return emit(0x4c,0x29,0xd0);
         if (op==="mul") return emit(0x49,0x0f,0xaf,0xc2);
+        if (op==="band") return emit(0x4c,0x21,0xd0);
+        if (op==="bor") return emit(0x4c,0x09,0xd0);
+        if (op==="shl" || op==="shr") {mov(C,T);return emit(0x48,0xd3,op==="shl"?0xe0:0xf8);}
         // Handle zero and MIN/-1 explicitly instead of raising a CPU fault.
         const valid=fresh(),normal=fresh(),done=fresh();
         emit(0x4d,0x85,0xd2);jcc(5,valid);die(70);label(valid);
@@ -2045,14 +2213,24 @@ if (typeof module!=="undefined") module.exports=NOAExe;
 // normal frontend so there is only one type checker and execution model.
 const NOACompact=(()=>{
   const lang=typeof module!=="undefined"?require("./program"):NOAProgram;
-  const ops={or:["||",1],and:["&&",2],eq:["==",3],ne:["!=",3],lt:["<",4],le:["<=",4],
+  const ops={or:["||",1],and:["&&",2],bor:["|",2.25],band:["&",2.5],shl:["<<",4.5],shr:[">>",4.5],eq:["==",3],ne:["!=",3],lt:["<",4],le:["<=",4],
     gt:[">",4],ge:[">=",4],add:["+",5],sub:["-",5],mul:["*",6],div:["/",6],mod:["%",6]};
   function expr(x,prec=0) {
     if(!Array.isArray(x)) return String(x);
     const [op,a,b]=x;
+    if(op==="choose") {
+      const s=expr(a,1)+"?"+expr(b)+":"+expr(x[3]);
+      return prec?"("+s+")":s;
+    }
+    if(op==="power") {
+      // Power associates to the right. Only group a base that needs it.
+      const base=expr(a,7);
+      const group=/^[-!]/.test(base) || (Array.isArray(a) && a[0]==="power");
+      return (group?"("+base+")":base)+"**"+expr(b,7);
+    }
     if(Object.hasOwn(ops,op)) {
       const [sign,rank]=ops[op];
-      const s=expr(a,rank)+sign+expr(b,rank+1);
+      const s=expr(a,rank)+sign+expr(b,rank+0.125);
       return rank<prec?"("+s+")":s;
     }
     if(op==="int") return a;
@@ -2065,13 +2243,14 @@ const NOACompact=(()=>{
     if(op==="call") return a+"("+x.slice(2).map(y=>expr(y)).join(",")+")";
     return op+"("+x.slice(1).map(y=>expr(y)).join(",")+")";
   }
-  function block(rows) {
+  function block(rows,tail=false) {
     return rows.map((row,i)=>{
       const [op,a,b,c,d]=row;
+      if(tail && i===rows.length-1 && op==="return") return expr(a);
       if(op==="for") return "for "+a+":"+expr(b)+".."+expr(c)+"{"+block(d)+"}";
       if(op==="while") return "while "+expr(a)+"{"+block(b)+"}";
       if(op==="if") return "if "+expr(a)+"{"+block(b)+"}"+(c?.length?"else{"+block(c)+"}":"");
-      return statement(row)+(i===rows.length-1?"":";");
+      return statement(row)+(i===rows.length-1&&op!=="do"?"":";");
     }).join("");
   }
   function statement([op,a,b,c]) {
@@ -2116,9 +2295,9 @@ const NOACompact=(()=>{
     for(const [name,fn] of Object.entries(p.functions)) {
       if(name==="main") continue;
       const params=fn.params.map(v=>Array.isArray(v)?v.join(":"):v).join(",");
-      program+="fn "+name+"("+params+")"+(fn.returns==="f64"?":f64":"")+"{"+block(fn.body)+"}";
+      program+="fn "+name+"("+params+")"+(fn.returns==="f64"?":f64":"")+"{"+block(fn.body,true)+"}";
     }
-    program+=block(p.functions.main.body);
+    program+=block(p.functions.main.body,true);
     if(shape(before)!==shape(lang.prepare(program,false)))
       throw Object.assign(Error("La forme courte changerait le programme"),{code:"COMPACT"});
     const bytes=s=>new TextEncoder().encode(s).length;
@@ -2224,7 +2403,7 @@ function NOAAgents({lang,compact,verify,fail,record,exe}) {
       for(const [index,t] of list.entries()) {
         const e=t?.expected;
         if(!record(e)||!Object.keys(e).length||Object.keys(e).some(k=>!["value","stdout","exitCode","files","error"].includes(k))
-            || (e.error!==undefined && !["DIV_ZERO","RECURSION","OUTPUT","BOUNDS","MEMORY","FLOAT","FREED","FILE","NUMBER"].includes(e.error)))
+            || (e.error!==undefined && !["DIV_ZERO","RECURSION","OUTPUT","BOUNDS","MEMORY","FLOAT","FREED","FILE","NUMBER","DOMAIN"].includes(e.error)))
           fail("CASE","Résultat attendu invalide",{index});
         if(t.args!==undefined && !Array.isArray(t.args)) fail("ARGS","Liste d’arguments attendue",{index});
         if(t.files!==undefined && !record(t.files)) fail("FILES","Fichiers virtuels attendus",{index});
@@ -2374,7 +2553,7 @@ function NOAAgents({lang,compact,verify,fail,record,exe}) {
 if(typeof module!=="undefined") module.exports=NOAAgents;
 
 "use strict";
-// NØA 0.6 — no host code evaluation, no global registry of user operations.
+// NØA 0.7 — no host code evaluation, no global registry of user operations.
 const NOA = (() => {
   const wasm = typeof module !== "undefined" ? require("./wasm") : NOAWasm;
   const native = typeof module !== "undefined" ? require("./native") : NOANative;
@@ -2419,9 +2598,9 @@ const NOA = (() => {
 
   function describe() {
     return {
-      version:"0.6", limits,
+      version:"0.7", limits,
       requests:{
-        describe:[], check:["program","allowFiles?"], run:["program","backend?","args?","files?"], trace:["program"],
+        describe:[], guide:["task?"], check:["program","allowFiles?"], run:["program","backend?","args?","files?"], trace:["program"],
         parse:["program"], emitExe:["program","optimize?","target?"],
         compact:["program"],repair:["program","cases","holdout?","allowFiles?","maxAttempts?"],
         select:["candidates","cases","holdout?","repair?","allowFiles?","maxAttempts?","targets?"],
@@ -2439,8 +2618,9 @@ const NOA = (() => {
       native:"emitX64 produces a Windows x64 DLL. tune and run/auto require local Node and Python x64 on Windows.",
       executable:"emitExe accepts .noa text or {functions:{main:{params:[],body:[]}}}. Default windows-x64, optimized.",
       structured:{
+        guide:lang.guide,math:[...lang.math],reductions:["sum","prod","min","max","count"],
         compact:{prefix:"@",example:"@n:=arg(0);s:=0;for i:1..n+1{s+=i}^s",
-          rules:["implicit main","helpers first","x:=value declares","x+=y updates","^value returns","final semicolon optional"]},
+          rules:["implicit main","helpers first","x:=value declares","x+=y updates","^value returns","bare final expression returns","semicolon allowed after blocks"]},
         repair:{maxAttempts:96,defaultAttempts:48,example:{action:"repair",program:"@x:=arg(0);^x+x",
           cases:[{args:[3],expected:{value:"9"}},{args:[5],expected:{value:"25"}}]}},
         select:{candidates:"2–8 distinct {name, program} objects",cases:"1–16, optional 1–16 holdout",
@@ -2452,7 +2632,8 @@ const NOA = (() => {
           expressions:{
             variables:"A string names a scalar. Bare numbers are safe integers.",
             literals:[["int","9223372036854775807"],["float",1.25]],
-            binary:["add","sub","mul","div","mod","lt","le","gt","ge","eq","ne","and","or"],
+            binary:["add","sub","mul","div","mod","power","band","bor","shl","shr","lt","le","gt","ge","eq","ne","and","or"],
+            conditional:["choose","test","yes","no"],
             unary:["neg","not","i64","f64"],
             access:[["arg",0,10],["call","fnName","arg1"],["at","buffer","i"],["len","buffer"]]
           },
@@ -2474,7 +2655,7 @@ const NOA = (() => {
           files:{"in.txt":"1.25 2.5"}},
         test:{files:{"in.txt":"1.25"},expected:{exitCode:0,files:{"out.txt":"1.25"}}},
         runtimeErrors:{70:"DIV_ZERO",71:"RECURSION",72:"OUTPUT",73:"BOUNDS",74:"MEMORY",
-          75:"FLOAT",76:"FREED",77:"FILE",78:"NUMBER"}
+            75:"FLOAT",76:"FREED",77:"FILE",78:"NUMBER",81:"DOMAIN"}
       },
       program:"{nodes: [[id, op, ...args]], out: id, defs?: {name: {params, nodes, out}}}",
       operands:"input takes a literal. Other arguments are node IDs. Parameter IDs start at 0 in each definition.",
@@ -2919,6 +3100,7 @@ const NOA = (() => {
       const {action,program,edits,name,cases} = message ?? {};
       switch (action) {
         case "describe": return {ok:true,...describe()};
+        case "guide": return {ok:true,guide:message.task===undefined?lang.guide:lang.brief(message.task)};
         case "parse": return {ok:true,program:lang.parse(program)};
         case "compact": return {ok:true,...compact(program)};
         case "repair": return {ok:true,...repair(message)};
@@ -3532,6 +3714,15 @@ discover(false);
   $("labOpen").onclick=()=>document.dispatchEvent(new CustomEvent("noa-winner",
     {detail:{program:answer.program,args:(job.cases.at(-1)?.args??[]).join(" ")}}));
   $("labSave").onclick=()=>download(answer.program,"winner.noa","text/plain");
+  function showGuide() {
+    const task=$("guideTask").value.trim();
+    const result=NOA.request({action:"guide",task:$("guideAll").checked||!task?undefined:task});
+    $("guideCode").textContent=result.ok?result.guide:result.error.message;
+    $("guideSave").disabled=!result.ok;
+  }
+  $("guideTask").oninput=$("guideAll").onchange=showGuide;
+  $("guideSave").onclick=()=>download($("guideCode").textContent,"guide-noa.txt","text/plain");
+  showGuide();
   reset();
 })();
 

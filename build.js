@@ -18,6 +18,6 @@ const samples = Object.fromEntries(["mean","heap","copy","energy","fib","gcd","s
 const studio = read("studio.js").replace("/*PROGRAMS*/", () => JSON.stringify(samples).replaceAll("<","\\u003c"));
 const lab = read("lab.js").replace("/*SELECT*/", () => JSON.stringify(require("./examples/select.json")).replaceAll("<","\\u003c"));
 const html = read("template.html")
-  .replace("/*CORE*/", () => ["wasm.js","native.js","x64.js","program.js","pe.js","elf.js","system.js","exe.js","compact.js","agents.js","noa.js"].map(read).join("\n"))
+  .replace("/*CORE*/", () => ["wasm.js","native.js","x64.js","stdlib.js","program.js","pe.js","elf.js","system.js","exe.js","compact.js","agents.js","noa.js"].map(read).join("\n"))
   .replace("/*APP*/", () => app+"\n"+studio+"\n"+lab);
 fs.writeFileSync(path.join(__dirname,"NOA.html"),html);

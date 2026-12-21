@@ -1,6 +1,39 @@
 # NØA measurements
 
-## 0.6 · Program token counts
+## 0.7 · Claude Opus 5.5 on 100 integer problems
+
+One model generated both languages in each trial. **The shorter NØA guide saved 210 API tokens across 100 problems in trial B.** The full guide in A used 75 extra tokens. Output tokens cost five times as much as input tokens at the rates used here, so both trials cost more for NØA. Combined, the difference was 135 fewer tokens for NØA out of 17,909 for Python (0.75%). Two trials on one known suite cannot establish a general advantage.
+
+| Measure | A · NØA | A · Python | B · NØA | B · Python |
+| --- | ---: | ---: | ---: | ---: |
+| Input tokens | 5,978 | 6,048 | 5,398 | 6,048 |
+| Output tokens | 3,106 | 2,961 | 3,292 | 2,852 |
+| Total API tokens | 9,084 | 9,009 | 8,690 | 8,900 |
+| Function bodies only, o200k_base | 989 | 1,606 | 1,041 | 1,494 |
+| Estimated cost, USD | 0.086032 | 0.083412 | 0.087432 | 0.081232 |
+| Cumulative API time, seconds | 32.19 | 28.64 | 33.96 | 27.84 |
+| First-pass solutions | 99/100 | 100/100 | 99/100 | 100/100 |
+| Correct examples | 599/600 | 600/600 | 599/600 | 600/600 |
+| Warm execution, ns | 14.03 | 103.16 | 12.23 | 98.85 |
+| Cold execution, ms | 0.57 | 18.17 | 0.59 | 18.37 |
+
+[Task generator and oracles](benchmarks/agent-100/suite.py) · [Aggregates and all 40 usage records](benchmarks/agent-100/results.json) · [Guide selection](stdlib.js)
+
+### What changed
+
+Version 0.6 originally solved 76 tasks. It rejected a separator after a block on 24 others. The 0.7 VM ran all 100 original NØA bodies unchanged and passed 600 cases. That replay is separate from the newly generated solutions above.
+
+All 200 new NØA programs compiled. Both runs failed at index zero of the Lucas sequence (problem 63). A returned 1 instead of 2. B evaluated `fib(-1)` and raised `DOMAIN`. Six individual native checks confirmed the outcomes for B after the timing harness stopped on the error. A local repair using the first two cases and four held-out checks recovered A only. Repairs never enter the first-pass score or timings.
+
+### Protocol and limits
+
+- The [fixed suite](benchmarks/agent-100/suite.py) contains six independent inputs for each of 100 problems. Each trial alternated the first language across ten groups of ten tasks. Each request asked `claude-opus-5-5` for ten function bodies with three signed integer parameters, low effort and a 2,200-token output cap. The model received no tests, feedback or retries for incorrect code.
+- A used `node cli.js guide`. After observing A, we shortened the NØA reference in B with `node cli.js guide task.txt` using only each batch’s statements. Python used identical prompts across both trials. The permitted operations differ. NØA includes functions such as `gcd` and `comb`, while Python was restricted to arithmetic, control flow, comprehensions and selected built-ins without imports. The results depend on that choice, guide length and model variability.
+- API totals use reported input and output tokens including instructions and response overhead. Costs use [the standard rates](https://platform.claude.com/docs/en/models/opus-5-5/overview) of USD 4 per million input and USD 20 per million output tokens. No cache tokens were reported. The total estimate was USD 0.338108 before taxes or credits. The separate code measure sums `o200k_base` counts over decoded function bodies, excluding wrappers.
+- Linux x86-64 on one logical CPU of an Intel Core Ultra 9 185H. Three offline Docker passes compared direct O2 ELF64 with CPython 3.13.18 (`-I -S`). Warm timing includes the call, loop and result comparison. We used seven adaptive samples per input and averaged the six medians per task. Cold timing includes process startup, arguments and printing, with a median over six launches. NØA compilation is excluded.
+- We took the median per task across passes, then the median across 99 shared successes. The median of the individual Python/NØA time ratios was 10.67× warm and 30.98× cold in A, 11.20× warm and 32.54× cold in B. Harness overhead and interpreter startup matter for these small functions. These ratios do not predict end-to-end application performance.
+
+## 0.7 · Program token counts
 
 Use an optional development dependency in a fresh checkout. The compiler and the offline playground do not load this package.
 
@@ -14,16 +47,16 @@ The [counting script](benchmark-tokens.js) applies `o200k_base` independently to
 | File | Minified JSON | Formatted source | Compact |
 | --- | ---: | ---: | ---: |
 | copy.noa | 49 | 33 | 24 |
-| energy.noa | 184 | 90 | 56 |
-| fib.noa | 188 | 91 | 63 |
-| fizzbuzz.noa | 170 | 89 | 59 |
-| gcd.noa | 159 | 79 | 50 |
-| heap.noa | 160 | 96 | 64 |
-| mean.noa | 200 | 123 | 85 |
-| sort.noa | 264 | 138 | 96 |
-| **Total** | **1,374** | **739** | **497** |
+| energy.noa | 184 | 90 | 53 |
+| fib.noa | 188 | 91 | 61 |
+| fizzbuzz.noa | 170 | 89 | 58 |
+| gcd.noa | 159 | 79 | 48 |
+| heap.noa | 160 | 96 | 63 |
+| mean.noa | 200 | 123 | 83 |
+| sort.noa | 264 | 138 | 95 |
+| **Total** | **1,374** | **739** | **485** |
 
-The compact programs used **63.8% fewer tokens than minified JSON** and **32.7% fewer than formatted source** here. Other models, encodings and programs will differ. `node test-v6.js --static` compares both spellings byte for byte on Windows and Linux targets at O0 and O2.
+The compact programs used **64.7% fewer tokens than minified JSON** and **34.4% fewer than formatted source** here. Other models, encodings and programs will differ. `node test-v6.js --static` compares both spellings byte for byte on Windows and Linux targets at O0 and O2.
 
 ## 0.6 · Selecting a numerical solution
 

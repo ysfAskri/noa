@@ -1,4 +1,4 @@
-# NØA 0.6 · Agent protocol
+# NØA 0.7 · Agent protocol
 
 Call `require("./noa").request(message)` or send one UTF-8 JSON object to `node cli.js` on stdin. The CLI writes one JSON response. Each structured request is independent. Pass the returned program into the next request.
 
@@ -15,6 +15,7 @@ Send source text or an object containing `functions`. Start with `{"action":"des
 | Action | Required fields | Optional fields | Successful result besides `ok` |
 | --- | --- | --- | --- |
 | describe | — | — | version, requests, structured, graph instructions and examples |
+| guide | — | task (text) | guide (a short syntax reference for the model) |
 | parse | program (source text) | — | program in JSON form |
 | compact | program | — | program in @ form, bytes, inputBytes |
 | repair | program, cases | holdout, maxAttempts, allowFiles | pass, changed, attempts, edits and program on success |
@@ -24,6 +25,16 @@ Send source text or an object containing `functions`. Start with `{"action":"des
 | verify | program, cases | — | pass, results, effects |
 | compile | program, cases | targets, optimize, allowFiles | pass, results, effects, artifacts |
 | emitExe | program | target, optimize | exeBase64, format, target, optimized, codeBytes, fileBytes, functions, stats |
+
+## Choose the agent's syntax reference
+
+```json
+{"action":"guide","task":"Count how many digits of a are zero."}
+```
+
+Pass the returned `guide` string with the original task. The operation matches English and French keywords locally. It only selects hints and never reads tests. A valid `task` contains non-whitespace text and at most 65,536 UTF-16 code units. The hints may omit useful operations. Omit `task` to receive the full integer reference, also available in `describe().structured.guide`. The CLI accepts `node cli.js guide` or `node cli.js guide task.txt`. This operation never calls a model.
+
+For an integer body generated in the context of `f(a,b,c)`, wrap it as `@fn f(a,b,c){BODY}f(arg(0),arg(1),arg(2))`. Verify with a file policy and independent cases before running any native image. Use `expected.value` for full-width integers.
 
 ## Compact programs, repair and selection
 
@@ -44,7 +55,7 @@ A `program` may be a [compact source string](LANGUAGE.md), ordinary source or st
 }
 ```
 
-The result contains `program:"@x:=arg(0);^x*x"`. The edit changes `add` to `mul` at `/functions/main/body/1/1/0`. Syntax insertions instead carry a UTF-16 offset in the source at that step. `initial` reports the original problem when available. `changed` tracks repairs. Formatting alone does not count.
+The result contains `program:"@x:=arg(0);x*x"`. The edit changes `add` to `mul` at `/functions/main/body/1/1/0`. Syntax insertions instead carry a UTF-16 offset in the source at that step. `initial` reports the original problem when available. `changed` tracks repairs. Formatting alone does not count.
 
 The search admits up to two missing delimiters, one static correction and one behavioral edit. It can try a nearby variable or function name, a misspelled operation, an explicit integer cast, another arithmetic, comparison or logical operator, or a one-unit change to an integer or loop bound. It never writes a solution from the expected answers. It stops at the first passing candidate. It cannot infer arbitrary algorithms. A successful answer normally uses compact text, with structured JSON as a fallback for identifiers that cannot round-trip.
 

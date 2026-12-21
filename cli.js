@@ -19,6 +19,7 @@ function main(args) {
     }
     const [action,file,extra,variant="auto"] = args;
     if (action === "describe") return noa.request({action});
+    if (action === "guide") return noa.request({action,task:file===undefined?undefined:text(file)});
     if (action==="select" || (action==="repair" && !extra)) {
       const job={...read(file),action};
       if(target) job.targets=[target];

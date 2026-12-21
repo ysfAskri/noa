@@ -3,14 +3,24 @@
 // normal frontend so there is only one type checker and execution model.
 const NOACompact=(()=>{
   const lang=typeof module!=="undefined"?require("./program"):NOAProgram;
-  const ops={or:["||",1],and:["&&",2],eq:["==",3],ne:["!=",3],lt:["<",4],le:["<=",4],
+  const ops={or:["||",1],and:["&&",2],bor:["|",2.25],band:["&",2.5],shl:["<<",4.5],shr:[">>",4.5],eq:["==",3],ne:["!=",3],lt:["<",4],le:["<=",4],
     gt:[">",4],ge:[">=",4],add:["+",5],sub:["-",5],mul:["*",6],div:["/",6],mod:["%",6]};
   function expr(x,prec=0) {
     if(!Array.isArray(x)) return String(x);
     const [op,a,b]=x;
+    if(op==="choose") {
+      const s=expr(a,1)+"?"+expr(b)+":"+expr(x[3]);
+      return prec?"("+s+")":s;
+    }
+    if(op==="power") {
+      // Power associates to the right. Only group a base that needs it.
+      const base=expr(a,7);
+      const group=/^[-!]/.test(base) || (Array.isArray(a) && a[0]==="power");
+      return (group?"("+base+")":base)+"**"+expr(b,7);
+    }
     if(Object.hasOwn(ops,op)) {
       const [sign,rank]=ops[op];
-      const s=expr(a,rank)+sign+expr(b,rank+1);
+      const s=expr(a,rank)+sign+expr(b,rank+0.125);
       return rank<prec?"("+s+")":s;
     }
     if(op==="int") return a;
@@ -23,13 +33,14 @@ const NOACompact=(()=>{
     if(op==="call") return a+"("+x.slice(2).map(y=>expr(y)).join(",")+")";
     return op+"("+x.slice(1).map(y=>expr(y)).join(",")+")";
   }
-  function block(rows) {
+  function block(rows,tail=false) {
     return rows.map((row,i)=>{
       const [op,a,b,c,d]=row;
+      if(tail && i===rows.length-1 && op==="return") return expr(a);
       if(op==="for") return "for "+a+":"+expr(b)+".."+expr(c)+"{"+block(d)+"}";
       if(op==="while") return "while "+expr(a)+"{"+block(b)+"}";
       if(op==="if") return "if "+expr(a)+"{"+block(b)+"}"+(c?.length?"else{"+block(c)+"}":"");
-      return statement(row)+(i===rows.length-1?"":";");
+      return statement(row)+(i===rows.length-1&&op!=="do"?"":";");
     }).join("");
   }
   function statement([op,a,b,c]) {
@@ -74,9 +85,9 @@ const NOACompact=(()=>{
     for(const [name,fn] of Object.entries(p.functions)) {
       if(name==="main") continue;
       const params=fn.params.map(v=>Array.isArray(v)?v.join(":"):v).join(",");
-      program+="fn "+name+"("+params+")"+(fn.returns==="f64"?":f64":"")+"{"+block(fn.body)+"}";
+      program+="fn "+name+"("+params+")"+(fn.returns==="f64"?":f64":"")+"{"+block(fn.body,true)+"}";
     }
-    program+=block(p.functions.main.body);
+    program+=block(p.functions.main.body,true);
     if(shape(before)!==shape(lang.prepare(program,false)))
       throw Object.assign(Error("La forme courte changerait le programme"),{code:"COMPACT"});
     const bytes=s=>new TextEncoder().encode(s).length;

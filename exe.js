@@ -165,6 +165,12 @@ const NOAExe = (() => {
       function expr(x) {
         if (typeof x==="bigint") return imm(A,x);
         const [op,a,b]=x;
+        if(op==="domain") return die(81);
+        if(op==="fold") {block(a);return load(b);}
+        if(op==="choose" || op==="chooseF") {
+          const no=fresh(),end=fresh();
+          cond(a,no);expr(b);jump(end);label(no);expr(x[3]);label(end);return;
+        }
         if (op==="float" || op==="f64" || op==="i64" || op==="fneg" || op==="fcmp" || op==="fop")
           return runtime.float(x,expr,pair);
         if (op==="get") return load(a);
@@ -205,6 +211,9 @@ const NOAExe = (() => {
         if (op==="add") return emit(0x4c,0x01,0xd0);
         if (op==="sub") return emit(0x4c,0x29,0xd0);
         if (op==="mul") return emit(0x49,0x0f,0xaf,0xc2);
+        if (op==="band") return emit(0x4c,0x21,0xd0);
+        if (op==="bor") return emit(0x4c,0x09,0xd0);
+        if (op==="shl" || op==="shr") {mov(C,T);return emit(0x48,0xd3,op==="shl"?0xe0:0xf8);}
         // Handle zero and MIN/-1 explicitly instead of raising a CPU fault.
         const valid=fresh(),normal=fresh(),done=fresh();
         emit(0x4d,0x85,0xd2);jcc(5,valid);die(70);label(valid);

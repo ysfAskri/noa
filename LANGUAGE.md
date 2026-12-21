@@ -1,4 +1,4 @@
-# NØA 0.6 · Structured programs
+# NØA 0.7 · Structured programs
 
 A program is a set of named functions. A zero-argument `main` is the entry point. The text syntax and JSON form use the same name resolution, numeric semantics and compiler.
 
@@ -44,9 +44,35 @@ fn main() {
 | `x+=expr` | Assign `x+expr` to x. Scalar updates also accept `-=`, `*=`, `/=` and `%=` |
 | `for i:lo..hi{body}` | Count from lo up to but excluding hi |
 | `^expr` | Return a scalar |
-| Last statement of a block | The final semicolon is optional |
+| Bare final expression | Return its value from a compact function or implicit main |
+| `};` after a function or complete control statement | One trailing separator is accepted in either syntax |
 
 Normal statements, including typed declarations, still work in compact mode. Grouping and precedence are unchanged. Helper functions precede the implicit main. Save short programs in a `.noa` file or send them directly in JSON. `node cli.js compact examples/energy.noa` prints a checked compact form. `parse` expands either spelling to the public tree. The [agent protocol](PROTOCOL.md) describes how to repair and rank these programs.
+
+**Migrating from 0.6.** A compact function that previously ended in a discarded expression may now return its value. Use `@fn f(){7}f();` to discard the result and return zero. Removing the last semicolon returns seven. Statements in nested loop and conditional blocks still need an explicit `^` or `return` to exit the function. Declarations and assignments never become implicit returns. The long form keeps its explicit return rules.
+
+## Integer library and reductions
+
+| Expression | Result | Rule |
+| --- | ---: | --- |
+| `@sum(i,1,6,i*i)` | 55 | Sum squares from 1 through 5 |
+| `@prod(i,1,5,i)` | 24 | Multiply four integers |
+| `@count(i,0,9,i%2==0)` | 5 | Count nonzero predicates |
+| `@sum(d,digits(123),d*d)` | 14 | Transform and accumulate decimal digits |
+| `@count(d,digits(101),d==0)` | 1 | Count zeros |
+| `@sum(digits(13,2))` | 3 | Sum binary digits |
+| `@0?1/0:2**3**2` | 512 | Only the chosen branch runs |
+
+`sum`, `prod`, `count`, `min` and `max` accept `(i,lo,hi,expression)`. Bounds are evaluated once, the iterator is local and `hi` is exclusive. For range `min` and `max` use a fresh iterator name to distinguish the operation from four scalar arguments. Empty ranges give 0 for sum and count, 1 for product and a domain error for min or max.
+
+`digits(n,base)` streams nonnegative integers from the least significant digit, starting with a single zero for zero. The base defaults to ten and must be at least two. Use `digits` directly inside a reduction or `len`. Both `len(digits(n))` and `count(digits(n))` count all digits, including zeros. The mapped form `(d,digits(n),expression)` evaluates the expression once per digit. No array is created.
+
+[The integer library](stdlib.js) links only the functions used. A declared function takes precedence over a library call of the same name.
+
+- `abs(x)`, `sign(x)`, `min(x,y,...)`, `max(x,y,...)` and `clamp(x,lo,hi)` use signed i64. Min and max accept 2 to 32 scalars. Clamp requires ordered bounds.
+- `ceildiv(x,y)` rounds toward positive infinity. `gcd(x,y)` and `lcm(x,y)` use integer arithmetic. `pow(x,n)` and `x**n` require a nonnegative exponent.
+- `isqrt(n)`, `fact(n)`, `fib(n)`, `bitlen(n)`, `popcount(n)` and `reverse(n,base)` require nonnegative inputs. Square root rounds down. Fibonacci starts at 0 and 1. Reverse uses the same base rules as digits. Results wrap to i64, so factorial returns zero from 66 onward.
+- `comb(n,k)` accepts n from 0 to 66 and nonnegative k. It returns zero for k greater than n.
 
 ## Language by example
 
@@ -70,7 +96,7 @@ fn main() {
 - **Functions** use `fn`, take zero to four scalar arguments by value, and return a scalar. Parameters and results default to i64. Use `fn half(x: f64): f64 { return x / 2; }` for a floating-point signature. The return type of main is always i64. Forward calls and recursion are supported. Falling off the end returns zero. The low 32 bits of the return from main form the Windows and VM exit status. Linux shells see the low 8 bits.
 - **Bindings** use `let x = 1;`. Blocks have lexical scope. An inner declaration may shadow an outer one. Assignment uses `x = x + 1;`. Local types are i8, i16, i32, i64 and f64. The initializer infers i64 or f64 unless you specify a type. For example `let a:i8 = 255;` stores −1. Narrow integer writes truncate. Reads sign-extend to i64.
 - **Integer arithmetic** uses signed 64-bit two's-complement wraparound. Integer division truncates toward zero. Remainder follows the dividend sign. Minimum i64 divided by −1 wraps to minimum i64. Integer literals accept up to 20 digits. Unary minus is separate.
-- **Expressions**, tightest first, support calls and indexing, unary `-` and `!`, then `* / %`, then `+ -`, then `< <= > >=`, then `== !=`, then `&&`, then `||`. Parentheses group expressions. Evaluation proceeds left to right. Zero is false. Comparisons and logical operators yield 0 or 1. Logical operators short-circuit.
+- **Expressions**, tightest first, support calls and indexing, right-associative `**`, unary `-` and `!`, `* / %`, `+ -`, shifts `<< >>`, `< <= > >=`, `== !=`, bitwise `&`, bitwise `|`, `&&`, `||` and `test ? yes : no`. Signed shifts use the low six bits of the count. Right shift extends the sign. Parentheses group expressions. Zero is false. Comparisons and logical operators yield 0 or 1. Logical operators short-circuit. A conditional evaluates only the selected branch and promotes mixed numeric results to f64.
 - **Control flow** includes `if condition { ... } else { ... }`, `while condition { ... }` and `for i in lo..hi { ... }`. For evaluates both bounds once, counts upward by one and excludes hi. The loop variable is local. `continue;` in a for loop performs the increment before testing the bound. `break;` exits the nearest loop.
 - **Arrays** use `let a = [3, 5, 8];`, `a[i] = 2;`, `print(a[i]);` and `len(a)`. They are nonempty, fixed-size local arrays of i64, zero indexed with bounds checks. Arrays cannot cross function boundaries. See [insertion sort](examples/sort.noa).
 - **Console** supports `print(expr);` and `print("text");`. Each writes a line with CRLF. Literal strings use JSON escapes and output UTF-8 bytes. `arg(index, fallback)` reads a signed decimal command-line argument, with index 0 denoting the first argument after the executable name. The index must be a literal from 0 to 63. Missing or invalid values use the fallback (default 0). The fallback expression is evaluated before reading the argument.
@@ -145,7 +171,8 @@ Save this as `sample.json` and build with `node cli.js build sample.json sample.
 
 | Purpose | Array form |
 | --- | --- |
-| Expressions | `[op,left,right]` with add, sub, mul, div, mod, lt, le, gt, ge, eq, ne, and, or |
+| Expressions | `[op,left,right]` with add, sub, mul, div, mod, lt, le, gt, ge, eq, ne, and, or, band, bor, shl, shr, power |
+| Conditional | `["choose",test,yes,no]` |
 | Numeric values | `["int","-76"]`, `["float",1.25]`, `["f64",value]`, `["i64",value]` |
 | Function signature | `{"params":[["sum","f64"],"n"],"returns":"f64","body":[["return",["div","sum","n"]]]}` |
 | Buffers | `["alloc",name,n]`, `["alloc_f64",name,n]`, `["bytes",name,n]`, `["resize",name,n]`, `["free",name]` |
@@ -177,5 +204,6 @@ The prototype supports 128 functions, up to 128 scalar locals and 192 cells per 
 | 76 | FREED | Use after release or duplicate release |
 | 77 | FILE | File access failed or input too large |
 | 78 | NUMBER | Invalid decimal data |
+| 81 | DOMAIN | Invalid input to an integer helper or reduction |
 
-A deliberate return from main can use these statuses too. The interpreter reports errors separately. Run `node test-v5.js` and `node test-exe.js` on Windows or Linux x64 for differential tests against the interpreter. Add `--static` for emission checks only. Run `node benchmark-exe.js` on Windows to measure the two compilation modes.
+A deliberate return from main can use these statuses too. The interpreter reports errors separately. Run `node test-v7.js`, `node test-v6.js`, `node test-v5.js` and `node test-exe.js` on Windows or Linux x64 for differential tests against the interpreter. Add `--static` for emission checks only. Run `node benchmark-exe.js` on Windows to measure the two compilation modes.

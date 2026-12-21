@@ -13,7 +13,7 @@ const compact=program=>{
 };
 const run=(program,args=[])=>request({action:"run",program,args});
 const repair=(program,cases,other={})=>request({action:"repair",program,cases,...other});
-assert.equal(noa.describe().version,"0.6");
+assert.equal(noa.describe().version,"0.7");
 let images=0;
 for(const file of fs.readdirSync(path.join(__dirname,"examples")).filter(f=>f.endsWith(".noa"))) {
   const source=read(file),short=compact(source);
@@ -42,7 +42,7 @@ const special='fn main(){print("a } // ^ @ \\"");write_file("β",";\\n");}';
 assert.deepEqual(run(compact(special)),run(special));
 assert.equal(request({action:"check",program:'@write_file("out",1)',allowFiles:{}}).error.code,"FILE_DENIED");
 const sq=[test(3,9),test(5,25)];
-assert.equal(repair("@x:=arg(0);^x+x",sq).program,"@x:=arg(0);^x*x");
+assert.equal(repair("@x:=arg(0);^x+x",sq).program,"@x:=arg(0);x*x");
 assert.equal(repair("@n:=arg(0);^n*n",sq).changed,false);
 assert.equal(repair("@x:=arg(0);^x+x",sq,{maxAttempts:1}).reason,"BUDGET");
 assert.equal(repair("@x:=arg(0);^x+x",sq,{maxAttempts:0}).error.code,"ATTEMPTS");

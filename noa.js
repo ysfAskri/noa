@@ -1,5 +1,5 @@
 "use strict";
-// NØA 0.6 — no host code evaluation, no global registry of user operations.
+// NØA 0.7 — no host code evaluation, no global registry of user operations.
 const NOA = (() => {
   const wasm = typeof module !== "undefined" ? require("./wasm") : NOAWasm;
   const native = typeof module !== "undefined" ? require("./native") : NOANative;
@@ -44,9 +44,9 @@ const NOA = (() => {
 
   function describe() {
     return {
-      version:"0.6", limits,
+      version:"0.7", limits,
       requests:{
-        describe:[], check:["program","allowFiles?"], run:["program","backend?","args?","files?"], trace:["program"],
+        describe:[], guide:["task?"], check:["program","allowFiles?"], run:["program","backend?","args?","files?"], trace:["program"],
         parse:["program"], emitExe:["program","optimize?","target?"],
         compact:["program"],repair:["program","cases","holdout?","allowFiles?","maxAttempts?"],
         select:["candidates","cases","holdout?","repair?","allowFiles?","maxAttempts?","targets?"],
@@ -64,8 +64,9 @@ const NOA = (() => {
       native:"emitX64 produces a Windows x64 DLL. tune and run/auto require local Node and Python x64 on Windows.",
       executable:"emitExe accepts .noa text or {functions:{main:{params:[],body:[]}}}. Default windows-x64, optimized.",
       structured:{
+        guide:lang.guide,math:[...lang.math],reductions:["sum","prod","min","max","count"],
         compact:{prefix:"@",example:"@n:=arg(0);s:=0;for i:1..n+1{s+=i}^s",
-          rules:["implicit main","helpers first","x:=value declares","x+=y updates","^value returns","final semicolon optional"]},
+          rules:["implicit main","helpers first","x:=value declares","x+=y updates","^value returns","bare final expression returns","semicolon allowed after blocks"]},
         repair:{maxAttempts:96,defaultAttempts:48,example:{action:"repair",program:"@x:=arg(0);^x+x",
           cases:[{args:[3],expected:{value:"9"}},{args:[5],expected:{value:"25"}}]}},
         select:{candidates:"2–8 distinct {name, program} objects",cases:"1–16, optional 1–16 holdout",
@@ -77,7 +78,8 @@ const NOA = (() => {
           expressions:{
             variables:"A string names a scalar. Bare numbers are safe integers.",
             literals:[["int","9223372036854775807"],["float",1.25]],
-            binary:["add","sub","mul","div","mod","lt","le","gt","ge","eq","ne","and","or"],
+            binary:["add","sub","mul","div","mod","power","band","bor","shl","shr","lt","le","gt","ge","eq","ne","and","or"],
+            conditional:["choose","test","yes","no"],
             unary:["neg","not","i64","f64"],
             access:[["arg",0,10],["call","fnName","arg1"],["at","buffer","i"],["len","buffer"]]
           },
@@ -99,7 +101,7 @@ const NOA = (() => {
           files:{"in.txt":"1.25 2.5"}},
         test:{files:{"in.txt":"1.25"},expected:{exitCode:0,files:{"out.txt":"1.25"}}},
         runtimeErrors:{70:"DIV_ZERO",71:"RECURSION",72:"OUTPUT",73:"BOUNDS",74:"MEMORY",
-          75:"FLOAT",76:"FREED",77:"FILE",78:"NUMBER"}
+            75:"FLOAT",76:"FREED",77:"FILE",78:"NUMBER",81:"DOMAIN"}
       },
       program:"{nodes: [[id, op, ...args]], out: id, defs?: {name: {params, nodes, out}}}",
       operands:"input takes a literal. Other arguments are node IDs. Parameter IDs start at 0 in each definition.",
@@ -544,6 +546,7 @@ const NOA = (() => {
       const {action,program,edits,name,cases} = message ?? {};
       switch (action) {
         case "describe": return {ok:true,...describe()};
+        case "guide": return {ok:true,guide:message.task===undefined?lang.guide:lang.brief(message.task)};
         case "parse": return {ok:true,program:lang.parse(program)};
         case "compact": return {ok:true,...compact(program)};
         case "repair": return {ok:true,...repair(message)};

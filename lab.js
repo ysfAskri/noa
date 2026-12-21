@@ -91,5 +91,14 @@
   $("labOpen").onclick=()=>document.dispatchEvent(new CustomEvent("noa-winner",
     {detail:{program:answer.program,args:(job.cases.at(-1)?.args??[]).join(" ")}}));
   $("labSave").onclick=()=>download(answer.program,"winner.noa","text/plain");
+  function showGuide() {
+    const task=$("guideTask").value.trim();
+    const result=NOA.request({action:"guide",task:$("guideAll").checked||!task?undefined:task});
+    $("guideCode").textContent=result.ok?result.guide:result.error.message;
+    $("guideSave").disabled=!result.ok;
+  }
+  $("guideTask").oninput=$("guideAll").onchange=showGuide;
+  $("guideSave").onclick=()=>download($("guideCode").textContent,"guide-noa.txt","text/plain");
+  showGuide();
   reset();
 })();
