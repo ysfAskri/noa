@@ -1,4 +1,19 @@
+"use strict";
 const fs = require("node:fs");
-const template = fs.readFileSync("template.html", "utf8");
-const engine = fs.readFileSync("noa.js", "utf8");
-fs.writeFileSync("NOA.html", template.replace("/*CORE*/", () => engine));
+const path = require("node:path");
+const read = file => fs.readFileSync(path.join(__dirname,file),"utf8").replace(/\r\n/g,"\n");
+const examples = [
+  require("./examples/energy.json"),
+  require("./examples/repeated.json"),
+  require("./examples/composed.json"),
+  {nodes:[[0,"input",100],[1,"input",1.2],[2,"mul",0,1],[3,"input",15],[4,"sub",2,3]],out:4},
+  {nodes:[[0,"input",[42,7,15,-3,8]],[1,"sort",0]],out:1},
+  {nodes:[[0,"input",[10,14,18]],[1,"sum",0],[2,"count",0],[3,"div",1,2]],out:3}
+];
+const app = read("app.js")
+  .replace("/*EXAMPLES*/", () => JSON.stringify(examples))
+  .replace("/*TRAINING*/", () => JSON.stringify(require("./examples/learn.json")));
+const html = read("template.html")
+  .replace("/*CORE*/", () => ["wasm.js","native.js","noa.js"].map(read).join("\n"))
+  .replace("/*APP*/", () => app);
+fs.writeFileSync(path.join(__dirname,"NOA.html"),html);

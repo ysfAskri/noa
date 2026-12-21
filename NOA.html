@@ -1,22 +1,330 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NØA · Atelier</title>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NØA 0.2 · Langage de programmation pour l’IA</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f6f7fa;color:#191d31;font:14px "Segoe UI",sans-serif}header,nav,.row,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:white;border-bottom:1px solid #dedfe7;padding:15px 5%}b.logo{font-size:23px;letter-spacing:2px}small,.muted{color:#697088}.sp{flex:1}main{width:90%;max-width:1400px;margin:30px auto}button,select{font:600 14px "Segoe UI";background:white;border:1px solid #d5d8e2;border-radius:9px;padding:10px 16px;color:inherit;cursor:pointer}button:hover,select:hover{border-color:#7354ea}button:active{transform:translateY(1px)}.primary{background:#6343dd;color:white;border-color:#6343dd}select{font-size:clamp(17px,2vw,24px);background:transparent;border:0;padding:4px 8px 4px 0;max-width:100%;letter-spacing:-.6px}
-section{background:white;border:1px solid #dfe1e9;border-radius:16px;overflow:hidden;box-shadow:0 3px 6px #161b3104}.bar{padding:16px 21px;border-bottom:1px solid #e6e8ee;font-weight:600}.mono,code,textarea,pre{font:14px/1.65 Consolas,monospace}.pill{font:600 12px "Segoe UI";padding:5px 10px;border-radius:20px;background:#e5f7f0;color:#107358}.canvas{overflow:auto;background:radial-gradient(#d9dce6 .9px,transparent 1px) 0 0/17px 17px,#fafbfe}#graph{position:relative;margin:auto}svg.wires{position:absolute;inset:0}.node{position:absolute;width:188px;height:128px;border:1px solid #cfd4e3;background:white;border-radius:13px;padding:13px;box-shadow:0 4px 9px #20204a0a}.done{border-color:#ad9cf2}.last{background:#6547de;color:white;border-color:#6547de}.node strong{font-size:15px}.icon{display:grid;place-items:center;background:#eeeaff;color:#6144cd;width:31px;height:31px;border-radius:8px;font:bold 19px Georgia}.node .row{gap:7px}.node code{font-size:12px;opacity:.76}.val{font:600 15px Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:12px}.last .val{font-size:24px}.bars{height:27px;display:flex;align-items:end;gap:4px;margin-top:6px}.bars i{background:#9079ee;border-radius:2px;width:13px}.bottom{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}.editor{background:#191c30;color:#f6f7ff;border-color:#191c30}.editor .bar{border-color:#35384d}.editor button{background:transparent;color:#c5c6e4;border:0;padding:0}textarea{width:100%;height:220px;background:transparent;color:#d4cbff;padding:14px 22px;resize:vertical;border:0;tab-size:2}.hint{padding:10px 21px 16px;color:#a6aecb;font-size:13px}#trace{max-height:300px;overflow:auto}#trace .row{padding:12px 20px;border-bottom:1px solid #eff0f6;flex-wrap:nowrap}#trace code{overflow-wrap:anywhere;min-width:0}#trace .result{background:#f1eeff;color:#5a3bce;font-weight:bold}#error{background:#ffebed;color:#ac2032;padding:14px 20px;overflow-wrap:anywhere}details{margin:20px 0;line-height:1.75}summary{cursor:pointer;font-weight:600}nav{margin-bottom:20px}pre{overflow:auto}.tag{color:#6e53ca;background:#efebff;padding:4px 8px;border-radius:6px;font-size:12px}
-@media(max-width:850px){.bottom{grid-template-columns:1fr}nav select{width:100%}header{gap:6px}header button{padding:8px}main{margin:18px auto}.wide{display:none}}
+*{box-sizing:border-box}
+:root{--accent:#6745db;--ink:#1d2036;--sub:#626b82;--line:#dfe1ed;--tint:#f0ecff}
+body{margin:0;background:#f6f7fb;color:var(--ink);font:14px/1.5 "Segoe UI",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button,select{background:white;border:1px solid var(--line);border-radius:8px;font-weight:600;padding:8px 14px}
+button:hover,select:hover{border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+.primary{color:white;background:var(--accent);border-color:transparent}
+.primary:hover{background:#5233c2}
+.text{border:none;background:none;padding:4px;color:var(--accent)}
+.wrap{width:min(92%,1330px);margin:auto}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.grow{flex:1}
+header{background:#fff;border-bottom:1px solid var(--line)}
+header .row{padding:14px 0}
+.logo{font-size:23px;letter-spacing:2px}
+small,.muted{color:var(--sub)}
+.tag{background:var(--tint);color:#5532bb;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:650}
+h1{font-size:23px;letter-spacing:-.7px;margin:0}
+nav{margin:22px 0 16px}
+section{min-width:0;background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 2px 6px #161b3104}
+.bar{padding:12px 19px;border-bottom:1px solid var(--line);font-weight:600;min-height:54px}
+.grid{display:grid;grid-template-columns:1fr 1.1fr;gap:18px;margin-bottom:18px}
+.mono,code,textarea,input,pre{font:14px/1.55 Consolas,monospace}
+.tabs{gap:20px;padding:0 20px}
+.tabs button{position:relative;align-self:stretch;border:0;padding:0;background:none;color:var(--sub);border-radius:0}
+.tabs [aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.pad{padding:16px 20px}
+p{margin:0 0 12px}
+#examples .row{gap:9px;margin-bottom:8px;flex-wrap:nowrap}
+#examples input{min-width:0;border:1px solid var(--line);border-radius:7px;padding:7px 10px;background:#fafbff;width:30%}
+#examples input:first-child{width:auto;flex:1}
+#examples .text{font-size:18px;color:var(--sub)}
+#examples .labels{font-size:12px;font-weight:600;color:var(--sub);margin-bottom:5px}
+.labels span:last-child{width:calc(30% + 17px)}
+#suggestions{margin-top:12px}
+#suggestions button{font:13px Consolas,monospace;color:#5938c1;background:var(--tint);border:1px solid transparent;padding:6px 9px;margin:5px 5px 0 0}
+#suggestions button[aria-pressed=true]{border-color:#957aea}
+.editor{background:#181b30;color:white;border:0;display:flex;flex-direction:column}
+.editor .bar{border-color:#34364a}
+.editor button{color:#d2c7ff}
+textarea{width:100%;display:block;resize:vertical;min-height:120px;padding:12px;tab-size:2;border:1px solid var(--line);border-radius:8px}
+#src{background:transparent;color:#d9d4ff;border:0;height:236px;flex:1;padding:13px 20px;border-radius:0;outline-offset:-2px}
+.foot{padding:10px 19px;color:#acaecb;border-top:1px solid #34364a;font-size:13px}
+#req{height:150px;margin-bottom:10px}
+pre{max-height:200px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.action{margin:10px 0 4px}
+#note,#error{background:#fff1f2;color:#a62643;padding:10px 18px;overflow-wrap:anywhere}
+#note:empty,#error:empty{display:none}
+#status{background:#e4f7f0;color:#0a7156;padding:4px 11px;border-radius:18px;font-size:12px}
+.canvas{overflow:auto;max-height:440px;background:radial-gradient(#d5d8e6 .9px,transparent 1px) 0 0/17px 17px,#fafbfe}
+#graph{position:relative;margin:auto}
+.wires{position:absolute;inset:0}
+.node{position:absolute;width:174px;height:106px;border:1px solid #cfd4e3;background:white;border-radius:12px;padding:11px 13px;box-shadow:0 4px 9px #20204a0a}
+.done{border-color:#ad9cf2}
+.active{outline:2px solid #ad9cf2}
+.last{background:var(--accent);color:white;border-color:var(--accent)}
+.node .row{gap:7px;flex-wrap:nowrap}
+.node strong,.node code,.val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{display:grid;place-items:center;background:var(--tint);color:#6144cd;width:26px;height:26px;flex-shrink:0;border-radius:7px;font:bold 16px Georgia}
+.node code{font-size:12px;opacity:.76}
+.val{font:600 15px Consolas,monospace;margin:7px 0 2px}
+.last .val{font-size:20px}
+.bars{height:22px;display:flex;align-items:end;gap:4px}
+.bars i{background:#9079ee;border-radius:2px;width:13px}
+.last .bars i{background:white}
+#trace{max-height:300px;overflow:auto}
+#trace .row{padding:8px 20px;border-bottom:1px solid #eff0f6;flex-wrap:nowrap}
+#trace code{overflow-wrap:anywhere;min-width:0}
+#trace .result{background:var(--tint);color:#5a3bce;font-weight:bold}
+#trace .inner{padding-left:42px;background:#fafaff}
+details{border-top:1px solid var(--line)}
+summary{padding:12px 20px;font-weight:600}
+footer{padding:16px 0 40px}
+footer details{border:0}
+@media(max-width:900px){
+ .grid{grid-template-columns:1fr}
+ .wide{display:none}
+ .bar{gap:8px}
+ nav select{max-width:100%}
+}
+@media(max-width:540px){
+ .wrap{width:94%}
+ header .row,.row{gap:7px}
+ button,select{padding:8px 10px;font-size:13px}
+ .pad,.bar{padding:12px}
+ h1{font-size:19px}
+ #examples input{font-size:13px}
+ .tabs{padding:0 14px;gap:18px}
+ .tabs button{font-size:14px}
+}
 </style>
-<header><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#6547de"/><path d="M8 23V9L24 23V9" stroke="white" fill="none" stroke-width="2.5"/><g fill="white"><circle cx="8" cy="23" r="2.6"/><circle cx="24" cy="9" r="2.6"/></g></svg><b class="logo">NØA</b><span class="tag">v0.1</span><span class="sp"></span><button id="openFile">Importer</button><input hidden type="file" id="file" accept=".json"><button id="save">Exporter ↓</button></header>
-<main><nav><select id="example" aria-label="Programme"><option>Somme des carrés pairs</option><option>Prix après taxe et remise</option><option>Tri numérique</option><option>Moyenne</option><option disabled>Programme personnalisé</option></select><span class="sp"></span><button id="reset" title="Effacer les résultats">↺ Réinitialiser</button><button id="step">▷| Pas à pas</button><button class="primary" id="run">▶　Exécuter</button></nav>
-<section><div class="bar">Graphe du programme <span id="count" class="muted"></span><span class="sp"></span><span id="status" class="pill" role="status"></span></div><div id="error" hidden role="alert"></div><div class="canvas"><div id="graph"></div></div></section>
-<div class="bottom"><section class="editor"><div class="bar"><span style="color:#b4a1ff">{ }</span> Programme <small style="color:#abaecb">JSON</small><span class="sp"></span><button id="restore">Restaurer l’exemple</button></div><textarea id="src" aria-label="Source JSON" spellcheck="false" wrap="off"></textarea><div class="hint">Remplacez « even » par « odd », puis exécutez avec Ctrl + Entrée.</div></section>
-<section><div class="bar">Trace d’exécution<span class="sp"></span><span class="muted" id="progress"></span></div><div id="trace"></div></section></div>
-<details><summary>Comment écrire un programme NØA ?</summary>
-<p>Chaque ligne du tableau nodes définit un nœud. Utilisez <code>[0,"input",[1,2,3]]</code> pour une liste ou <code>[0,"input",10]</code> pour un nombre. Pour les autres opérations, chaque argument est l’identifiant d’un nœud. Par exemple, <code>[2,"mul",0,1]</code> multiplie les nombres des nœuds 0 et 1. Le champ <code>out</code> désigne la sortie. Tous les nœuds doivent y contribuer.</p>
-<p>Sur une liste, <code>even</code> et <code>odd</code> gardent les entiers pairs et impairs, <code>square</code> élève au carré et <code>sort</code> trie par ordre croissant. <code>sum</code> et <code>count</code> produisent un nombre. Sur deux nombres, utilisez <code>add, sub, mul, div</code>.</p>
-<p>Les calculs utilisent des nombres flottants. Limites de 64 nœuds et de 4 096 valeurs par liste. Exportez le programme pour conserver vos modifications avant de fermer la page.</p></details></main>
+</head>
+<body>
+<header><div class="wrap row">
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6547de"/><path d="M8 23V9L24 23V9" stroke="white" fill="none" stroke-width="2.5"/><g fill="white"><circle cx="8" cy="23" r="2.6"/><circle cx="24" cy="9" r="2.6"/></g></svg>
+  <b class="logo">NØA</b><span class="tag">v0.2</span>
+  <span class="muted wide">Langage de programmation pour les agents IA</span>
+  <span class="grow"></span>
+  <button id="openFile">Importer</button><input hidden type="file" id="file" accept=".json">
+  <button id="save">Exporter ↓</button>
+</div></header>
+<main class="wrap">
+<nav class="row"><h1>Atelier NØA</h1><span class="grow"></span>
+<select id="example" aria-label="Programme">
+  <option>Carrés pairs</option><option>Calcul répété</option><option>Opération réutilisable</option>
+  <option>Prix après taxe et remise</option><option>Tri numérique</option><option>Moyenne</option>
+  <option disabled>Programme personnalisé</option>
+</select>
+<button id="reset">Réinitialiser</button><button id="step">Pas à pas</button><button class="primary" id="run">▶　Exécuter</button>
+</nav>
+<div class="grid">
+<section>
+  <div class="row bar tabs"><button id="learnTab" aria-pressed="true">Synthèse par exemples</button><button id="agentTab" aria-pressed="false">Requête agent</button></div>
+  <div class="pad" id="learn">
+    <p class="muted">Donnez les résultats attendus. NØA cherche une suite de 1 à 5 instructions qui convient à tous les exemples.</p>
+    <div id="examples"><div class="row labels"><span class="grow">Liste d’entrée</span><span>Résultat</span></div></div>
+    <div class="row action"><button class="text" id="add">+ Exemple</button><span class="grow"></span><button class="primary" id="find">Synthétiser</button></div>
+    <div id="suggestions" aria-live="polite"></div>
+  </div>
+  <div class="pad" id="agent" hidden>
+    <p class="muted">Envoyez une commande JSON au moteur local. Le programme de droite est utilisé par défaut.</p>
+    <textarea id="req" spellcheck="false" aria-label="Requête JSON"></textarea>
+    <div class="row"><select id="action" aria-label="Modèle de requête"></select><span class="grow"></span><button class="primary" id="send">Envoyer</button></div>
+    <pre id="reply" aria-live="polite"></pre>
+    <button id="apply" hidden>Charger le programme renvoyé</button>
+    <button id="saveC" hidden>Télécharger le code C</button>
+  </div>
+  <div id="note" role="alert"></div>
+</section>
+<section class="editor">
+  <div class="row bar"><span style="color:#b4a1ff">{ }</span> Programme NØA <span class="grow"></span><button class="text" id="factor" title="Créer une opération à partir d’un calcul répété">Factoriser</button><button class="text" id="undo" hidden>Annuler</button></div>
+  <textarea id="src" spellcheck="false" wrap="off" aria-label="Programme JSON"></textarea>
+  <div class="row foot"><span id="stats"></span><span class="grow"></span><button class="text" id="restore">Restaurer l’exemple</button></div>
+</section>
+</div>
+<section>
+  <div class="row bar">Exécution <span class="muted" id="count"></span><span class="grow"></span><small id="speed" role="status"></small><button class="text" id="wasmRun">Tester WebAssembly</button><span id="status" role="status"></span></div>
+  <div id="error" role="alert"></div>
+  <div class="canvas"><div id="graph"></div></div>
+  <details id="tracePanel"><summary>Trace détaillée　<span id="progress" class="muted"></span></summary><div id="trace"></div></details>
+</section>
+<footer>
+<details><summary>Comment programmer avec NØA ?</summary>
+<div class="pad">
+<p>Chaque ligne de <code>nodes</code> contient un identifiant, une opération et ses arguments. Seul <code>input</code> accepte une valeur directe. Les autres arguments désignent des identifiants. Le champ <code>out</code> désigne la sortie. Ctrl + Entrée lance le programme.</p>
+<p>Sur une liste, <code>even</code> et <code>odd</code> gardent les entiers pairs et impairs, <code>square</code> élève au carré et <code>sort</code> trie par ordre croissant. <code>sum</code> et <code>count</code> donnent un nombre. Sur deux nombres, utilisez <code>add, sub, mul, div</code>.</p>
+<p>Choisissez « Calcul répété », puis « Factoriser ». La nouvelle opération apparaît dans <code>defs</code>. Ses paramètres portent les identifiants 0, 1, … et sont de type <code>list</code> ou <code>num</code>. Dans la trace, <code>3/1</code> désigne l’instruction locale 1 de l’appel 3.</p>
+<p>La synthèse énumère des suites de fonctions à une entrée et affiche jusqu’à 16 solutions de longueur minimale. Ajoutez des exemples pour lever les ambiguïtés. Les résultats utilisent les nombres flottants de JavaScript. Le moteur fonctionne hors ligne, sans modèle neuronal. Exportez votre programme avant de fermer la page.</p>
+</div></details>
+</footer></main>
 <script>
 "use strict";
-// NØA 0.1 — programme sérialisable, sans évaluation de code hôte.
+// Specialize a single forward loop for each supported pipeline. Only fixed
+// instruction templates reach the encoder. Input values go in linear memory.
+const NOAWasm = (() => {
+  const cache = new Map();
+  function length(n) {
+    return n < 128 ? [n] : [(n & 127) | 128,...length(n >>> 7)];
+  }
+  const sized = bytes => [...length(bytes.length),...bytes];
+  function constant(x) {
+    const view = new DataView(new ArrayBuffer(8));
+    view.setFloat64(0,x,true);
+    return [0x44,...new Uint8Array(view.buffer)];
+  }
+  function encode(ops) {
+    const get = i => [0x20,i], set = i => [0x21,i];
+    // (param $end i32) (result f64) (local $ptr i32) (local $x $acc f64)
+    const end = 0, ptr = 1, x = 2, acc = 3;
+    const body = [
+      2,1,0x7f,2,0x7c,             // local groups
+      0x02,0x40,0x03,0x40,         // block $exit, loop $next
+      ...get(ptr),...get(end),0x4f,0x0d,1,
+      ...get(ptr),0x2b,3,0,...set(x),
+      ...get(ptr),0x41,8,0x6a,...set(ptr)
+    ];
+    for (const op of ops.slice(0,-1)) {
+      if (op === "square") {
+        // Never allow a later filter to hide an intermediate overflow.
+        body.push(...get(x),...get(x),0xa2,0x22,x,...constant(Infinity),0x61,
+          0x04,0x40,...constant(Infinity),0x0f,0x0b);
+      } else {
+        // trunc(x/2)*2 stays in f64, including above the i32 range.
+        body.push(...get(x),...get(x),...constant(0.5),0xa2,0x9d,...constant(2),0xa2);
+        if (op === "odd") body.push(0xa1,0x99,...constant(1)); // abs(x - evenPart)
+        body.push(0x62,0x0d,0); // continue if unequal
+      }
+    }
+    body.push(...get(acc),...(ops.at(-1)==="sum" ? get(x) : constant(1)),0xa0,...set(acc),
+      0x0c,0,0x0b,0x0b,...get(acc),0x0b);
+    const section = (id,bytes) => [id,...sized(bytes)];
+    return Uint8Array.from([
+      0,97,115,109,1,0,0,0,
+      ...section(1,[1,0x60,1,0x7f,1,0x7c]), // (i32) -> f64
+      ...section(3,[1,0]),
+      ...section(5,[1,1,1,1]),             // exactly one 64 KiB page
+      ...section(7,[2,3,109,101,109,2,0,3,114,117,110,0,0]), // mem, run
+      ...section(10,[1,...sized(body)])
+    ]);
+  }
+  function kernel(ops) {
+    if (typeof WebAssembly === "undefined" || ops.length > 9 ||
+        !["sum","count"].includes(ops.at(-1)) ||
+        !ops.slice(0,-1).every(op => ["even","odd","square"].includes(op))) return null;
+    const key = ops.join(",");
+    if (cache.has(key)) return cache.get(key);
+    const bytes = encode(ops);
+    if (!WebAssembly.validate(bytes)) throw Error("Invalid generated WebAssembly");
+    const {mem,run} = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+    const buffer = new Float64Array(mem.buffer);
+    const compute = values => {
+      buffer.set(values);
+      return run(values.length*8);
+    };
+    if (cache.size >= 32) cache.delete(cache.keys().next().value);
+    cache.set(key,compute);
+    return compute;
+  }
+  return {kernel};
+})();
+if (typeof module !== "undefined") module.exports = NOAWasm;
+
+"use strict";
+// Target: one int16_t input, optional parity filters and at most one square,
+// then sum or count. The emitted function takes fresh data at every call.
+const NOANative = (() => {
+  function emit(plan) {
+    const reject = () => {
+      throw Object.assign(Error("C cible une liste int16, des filtres de parité, au plus un carré, puis sum ou count"),
+        {code:"NATIVE_SHAPE"});
+    };
+    const [input,...body] = plan;
+    if (input.op !== "input" || input.type !== "list") reject();
+    if (!input.args[0].every(x => Number.isInteger(x) && x >= -32768 && x <= 32767))
+      throw Object.assign(Error("Entrée hors du domaine int16"),{code:"NATIVE_DOMAIN"});
+    let ref = input.id, square = false, parity = null, reduction;
+    for (const n of body) {
+      if (n.result !== undefined) {
+        if (n.result !== ref) reject();
+      } else {
+        if (n.args.length !== 1 || n.args[0] !== ref || reduction) reject();
+        if (n.op === "square" && !square) square = true;
+        else if (n.op === "odd" || n.op === "even") {
+          // Squaring an integer preserves parity.
+          if (parity !== null && parity !== n.op) reject();
+          parity = n.op;
+        } else if (n.op === "sum" || n.op === "count") reduction = n.op;
+        else reject();
+      }
+      ref = n.id;
+    }
+    if (!reduction) reject();
+    const squaredSum = square && reduction === "sum";
+    const term = reduction === "count" ? "1" : square ? "x*x" : "x";
+    const keep = parity === "odd" ? 1 : 0;
+    const update = parity ? "if (((uint16_t)x & 1u) == "+keep+"u) total += "+term+";" : "total += "+term+";";
+    const filter = parity ? `
+    __m256i bit = _mm256_and_si256(v, _mm256_set1_epi16(1));
+    v = _mm256_and_si256(v, _mm256_cmpeq_epi16(bit, _mm256_set1_epi16(${keep})));` : "";
+    const vector = squaredSum ? `
+#if defined(__AVX2__)
+  __m256i lo = _mm256_setzero_si256(), hi = lo;
+  for (; i+16 <= n; i+=16) {
+    __m256i v = _mm256_loadu_si256((const __m256i *)(a+i));${filter}
+    // Pair sums can reach 2^31. Widen their bit patterns as UNSIGNED.
+    __m256i p = _mm256_madd_epi16(v,v);
+    lo = _mm256_add_epi64(lo,_mm256_unpacklo_epi32(p,_mm256_setzero_si256()));
+    hi = _mm256_add_epi64(hi,_mm256_unpackhi_epi32(p,_mm256_setzero_si256()));
+  }
+  int64_t lanes[4];
+  _mm256_storeu_si256((__m256i *)lanes,_mm256_add_epi64(lo,hi));
+  total = lanes[0]+lanes[1]+lanes[2]+lanes[3];
+#endif` : "";
+    const source = `/* Generated by NØA 0.2. Input points to n signed 16-bit integers.
+   Exact bound: 4096 * 32768^2 = 2^42. INT64_MIN signals invalid size/pointer. */
+#include <stdint.h>
+#include <stddef.h>
+#if defined(__AVX2__)
+#include <immintrin.h>
+#endif
+int64_t noa_run(const int16_t *a, size_t n) {
+  if (n > 4096 || (n && !a)) return INT64_MIN;
+  size_t i = 0;
+  int64_t total = 0;${vector}
+  for (; i<n; ++i) {
+    int64_t x = a[i];
+    ${update}
+  }
+  return total;
+}
+`;
+    return {source,contract:{input:"int16[]",maxLength:4096,output:"int64",maxAbs:2**42},avx2:squaredSum};
+  }
+  return {emit};
+})();
+if (typeof module !== "undefined") module.exports = NOANative;
+
+"use strict";
+// NØA 0.2 — no host code evaluation, no global registry of user operations.
 const NOA = (() => {
+  const wasm = typeof module !== "undefined" ? require("./wasm") : NOAWasm;
+  const native = typeof module !== "undefined" ? require("./native") : NOANative;
+  const limits = Object.freeze({nodes:64, list:4096, definitions:32, params:8, steps:512});
+  const validId = id => Number.isSafeInteger(id) && id >= 0;
+  const record = x => x !== null && typeof x === "object" && !Array.isArray(x);
+  const copy = x => Array.isArray(x) ? [...x] : x;
+  const fail = (code, message, context = {}) => {
+    throw Object.assign(new Error(message), {code, ...context});
+  };
+
+  function checked(value, context) {
+    if (Array.isArray(value) && value.length > limits.list)
+      fail("LIST_LIMIT", "Maximum 4096 valeurs par liste", context);
+    if (Array.isArray(value) ? ![...value].every(Number.isFinite) : !Number.isFinite(value))
+      fail("NON_FINITE", "Nombre ou liste de nombres finis attendu", context);
+    return value;
+  }
+
   const ops = {
     input:  [[], "auto", x => x],
     even:   [["list"], "list", a => a.filter(x => x % 2 === 0)],
@@ -29,130 +337,691 @@ const NOA = (() => {
     sub:    [["num","num"], "num", (a,b) => a-b],
     mul:    [["num","num"], "num", (a,b) => a*b],
     div:    [["num","num"], "num", (a,b) => {
-      if (!b) throw Error("Division par zéro");
+      if (!b) fail("DIV_ZERO", "Division par zéro");
       return a/b;
     }]
   };
-  function checked(x) {
-    if (!(Array.isArray(x) ? x.every(Number.isFinite) : Number.isFinite(x)))
-      throw Error("Nombre ou liste de nombres finis attendu");
-    return x;
+
+  function describe() {
+    return {
+      version:"0.2", limits,
+      requests:{
+        describe:[], check:["program"], run:["program","backend?"], trace:["program"],
+        patch:["program","edits"], factor:["program","name?"], verify:["program","cases"],
+        synthesize:["cases","maxDepth?"], emitC:["program"],
+        audit:["program","reference","domain","backend?"]
+      },
+      example:{action:"run",program:{nodes:[[0,"input",[1,2,3]],[1,"sum",0]],out:1}},
+      edit:{id:1,was:"sum",op:"count",args:[0]},
+      test:{inputs:{"0":[1,2,3]},expected:6},
+      synthesis:"1–16 cases. One list at ID 0, up to 128 items per list. Unary pipelines of length 1–5.",
+      backends:["js","wasm"],
+      program:"{nodes: [[id, op, ...args]], out: id, defs?: {name: {params, nodes, out}}}",
+      operands:"input takes a literal. Other arguments are node IDs. Parameter IDs start at 0 in each definition.",
+      types:["num", "list"],
+      operations:Object.fromEntries(Object.entries(ops).map(([name,[args,result]]) =>
+        [name, {args:name === "input" ? ["literal"] : [...args], result}]))
+    };
   }
-  function compile(program) {
-    const {nodes, out} = program ?? {};
-    if (!Array.isArray(nodes) || !nodes.length || nodes.length > 64)
-      throw Error("Il faut entre 1 et 64 nœuds");
-    const graph = new Map(), plan = [], active = new Set();
-    for (const row of nodes) {
-      if (!Array.isArray(row)) throw Error("Nœud invalide");
-      const [id, op, ...args] = row;
-      if (!Number.isSafeInteger(id) || id<0 || graph.has(id)) throw Error("Identifiant invalide ou répété : "+id);
-      if (typeof op !== "string" || !Object.hasOwn(ops,op)) throw Error("Opération inconnue au nœud "+id);
-      if (args.length !== (op==="input" ? 1 : ops[op][0].length)) throw Error("Nombre d’arguments incorrect au nœud "+id);
-      graph.set(id,{id,op,args});
+
+  function checkName(name) {
+    if (typeof name !== "string" || !/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(name) || name in ops)
+      fail("BAD_NAME", "Nom d’opération invalide ou réservé", {scope:name});
+  }
+
+  // Resolve types and count work BEFORE expansion. A small chain of definitions
+  // can otherwise expand to an exponential number of instructions.
+  function analyze(program) {
+    if (!record(program)) fail("PROGRAM", "Objet programme attendu");
+    const {defs = {}} = program;
+    if (!record(defs) || Object.keys(defs).length > limits.definitions)
+      fail("DEFS", "Maximum 32 définitions dans defs");
+    const names = Object.keys(defs);
+    names.forEach(checkName);
+    const resolved = new Map(), pending = new Set();
+
+    function definition(name) {
+      if (pending.has(name)) fail("RECURSION", "Définition récursive : "+name, {scope:name});
+      if (resolved.has(name)) return resolved.get(name);
+      pending.add(name);
+      const body = defs[name], params = body?.params;
+      if (!Array.isArray(params) || params.length > limits.params ||
+          [...params].some(t => t !== "num" && t !== "list"))
+        fail("PARAMS", "Paramètres attendus : num ou list (8 maximum)", {scope:name});
+      const result = graph(body, name, params);
+      pending.delete(name);
+      resolved.set(name, result);
+      return result;
     }
-    function visit(id) {
-      const n = graph.get(id);
-      if (!n) throw Error("Référence absente : "+id);
-      if (active.has(id)) throw Error("Cycle au nœud "+id);
-      if (n.type) return n;
-      active.add(id);
-      const [types,result] = ops[n.op];
-      if (n.op==="input") {
-        const value = checked(n.args[0]);
-        if (Array.isArray(value) && value.length>4096) throw Error("Maximum 4096 valeurs par liste");
-        n.type = Array.isArray(value) ? "list" : "num";
-        if (n.type==="list") n.args[0] = [...value];
-        n.depth = 0;
-      } else {
-        const deps = n.args.map(visit);
-        deps.forEach((d,i) => {
-          if (d.type!==types[i]) throw Error("Nœud "+id+" · argument "+(i+1)+" : "+(types[i]==="num"?"nombre":"liste")+" attendu");
-        });
-        n.type=result;
-        n.depth=1+Math.max(...deps.map(d=>d.depth));
+
+    function graph(body, scope, params) {
+      const {nodes, out} = body;
+      if (!Array.isArray(nodes) || !nodes.length || nodes.length > limits.nodes)
+        fail("NODE_LIMIT", "Il faut entre 1 et 64 nœuds", {scope});
+      const lookup = new Map(), order = [], active = new Set(), used = new Set();
+      params.forEach((type,id) => lookup.set(id, {id,type,param:true}));
+      for (const row of nodes) {
+        if (!Array.isArray(row)) fail("ROW", "Nœud invalide", {scope});
+        const [id, op, ...args] = row;
+        if (!validId(id) || lookup.has(id))
+          fail("ID", "Identifiant invalide ou répété", {scope,id});
+        if (typeof op !== "string" || !(Object.hasOwn(ops,op) || Object.hasOwn(defs,op)))
+          fail("UNKNOWN_OP", "Opération inconnue", {scope,id,op});
+        lookup.set(id,{id,op,args});
       }
-      active.delete(id);
-      plan.push(n);
-      return n;
+      let size = 0;
+      function visit(id, from) {
+        const node = lookup.get(id);
+        if (!node) fail("REF", "Référence absente", {scope,id:from,ref:id});
+        if (node.param) { used.add(id); return node; }
+        if (node.type) return node;
+        if (active.has(id)) fail("CYCLE", "Cycle au nœud "+id, {scope,id});
+        active.add(id);
+        const {op,args} = node, context = {scope,id,op};
+        const callee = Object.hasOwn(defs,op) ? definition(op) : null;
+        const [types, result] = callee ? [callee.params, callee.type] : ops[op];
+        const arity = op === "input" ? 1 : types.length;
+        if (args.length !== arity)
+          fail("ARITY", "Nombre d’arguments incorrect", {...context,expected:arity,actual:args.length});
+        if (op === "input") {
+          const value = checked(args[0], context);
+          node.type = Array.isArray(value) ? "list" : "num";
+          args[0] = copy(value);
+        } else {
+          args.forEach((ref,i) => {
+            const dep = visit(ref,id);
+            if (dep.type !== types[i])
+              fail("TYPE", "Argument "+(i+1)+" : "+(types[i]==="num"?"nombre attendu":"liste attendue"),
+                {...context,argument:i,ref,expected:types[i],actual:dep.type});
+          });
+          node.type = result;
+        }
+        size += 1 + (callee?.size ?? 0);
+        if (size > limits.steps) fail("STEP_LIMIT", "Maximum 512 étapes après expansion", context);
+        active.delete(id);
+        order.push(node);
+        return node;
+      }
+      if (!validId(out) || out < params.length || !lookup.has(out))
+        fail("OUTPUT", "Sortie absente ou invalide", {scope,ref:out});
+      const type = visit(out).type;
+      for (const [id,node] of lookup) {
+        if (node.param ? !used.has(id) : !node.type)
+          fail("UNUSED", "Des nœuds ou paramètres ne contribuent pas à la sortie", {scope,id});
+      }
+      return {order, out, type, params, size};
     }
-    visit(out);
-    for (const id of graph.keys()) visit(id);
-    if (plan.at(-1).id!==out) throw Error("Des nœuds ne contribuent pas à la sortie");
+    names.forEach(definition);
+    return {main:graph(program,null,[]), resolved};
+  }
+
+  function compile(program) {
+    const {main, resolved} = analyze(program);
+    const plan = [], depths = new Map();
+    function expand(graph, prefix, bindings) {
+      const key = id => id < bindings.length ? bindings[id] : prefix ? prefix+id : id;
+      for (const n of graph.order) {
+        const {op,type} = n, id = key(n.id);
+        const args = op === "input" ? n.args : n.args.map(key);
+        const node = {id,op,args,type};
+        if (resolved.has(op)) {
+          // A call keeps its original ID, while each inner instruction has a
+          // unique path. Only this call reads its own local result.
+          node.result = expand(resolved.get(op), id+"/", args);
+        }
+        node.depth = op === "input" ? 0 : 1 + Math.max(-1,...args.map(ref => depths.get(ref)));
+        depths.set(id, node.depth);
+        plan.push(node);
+      }
+      return key(graph.out);
+    }
+    expand(main,"",[]);
     return plan;
   }
-  function* steps(program) {
-    const values = new Map();
-    for (const {id,op,args} of compile(program)) {
-      const inputs = op==="input" ? args : args.map(ref=>values.get(ref));
-      let value;
-      try { value = checked(ops[op][2](...inputs)); }
-      catch(e) { throw Error("Nœud "+id+" · "+e.message); }
-      values.set(id,value);
-      yield {id,op,value:Array.isArray(value)?[...value]:value};
+
+  function evaluate({id,op,args,result},values) {
+    try {
+      if (result !== undefined) return values.get(result);
+      if (op === "input") return args[0];
+      return checked(ops[op][2](...args.map(ref => values.get(ref))));
+    } catch (e) {
+      fail(e.code || "RUNTIME", "Nœud "+id+" · "+e.message, {id,op});
     }
   }
-  function run(program) { return [...steps(program)].at(-1).value; }
-  return {compile,steps,run};
+
+  function* steps(program) {
+    const values = new Map();
+    for (const node of compile(program)) {
+      const {id,op} = node, value = evaluate(node,values);
+      values.set(id,value);
+      yield {id,op,value:copy(value)};
+    }
+  }
+
+  // Fuse only contiguous, single-consumer chains. A shared intermediate must
+  // remain available, and independent branches retain their error order.
+  function fuse(plan) {
+    const uses = new Map(), optimized = [];
+    for (const n of plan) {
+      if (n.op === "input") continue;
+      for (const ref of n.result === undefined ? n.args : [n.result])
+        uses.set(ref,(uses.get(ref) ?? 0)+1);
+    }
+    for (const n of plan) {
+      if (n.op === "sum" || n.op === "count") {
+        let start = optimized.length, ref = n.args[0];
+        const chain = [n.op];
+        while (start && chain.length <= 8) {
+          const prev = optimized[start-1];
+          if (prev.id !== ref || uses.get(ref) !== 1 || !["even","odd","square"].includes(prev.op)) break;
+          chain.unshift(prev.op);
+          ref = prev.args[0];
+          start--;
+        }
+        const compute = wasm.kernel(chain);
+        if (compute) {
+          optimized.length = start;
+          optimized.push({id:n.id,ref,compute});
+          continue;
+        }
+      }
+      optimized.push(n);
+    }
+    return optimized;
+  }
+
+  function execute(program,backend = "js") {
+    if (!["js","wasm"].includes(backend)) fail("BACKEND","Moteur inconnu");
+    const plan = compile(program), values = new Map();
+    const instructions = backend === "wasm" ? fuse(plan) : plan;
+    let kernels = 0, value;
+    for (const n of instructions) {
+      if (n.compute) {
+        value = n.compute(values.get(n.ref));
+        // Replay with materialized intermediates to identify the failing node.
+        if (!Number.isFinite(value)) return execute(program,"js");
+        kernels++;
+      } else value = evaluate(n,values);
+      values.set(n.id,value);
+    }
+    return {value,kernels,backend:kernels ? "wasm" : "js"};
+  }
+  const run = (program,backend) => execute(program,backend).value;
+
+  // Apply a batch to a private copy. Validate the final state only, so an
+  // agent can repair an invalid graph or change related types in one edit.
+  function patch(program, edits) {
+    if (!Array.isArray(edits) || !edits.length || edits.length > limits.steps)
+      fail("EDITS", "Liste de modifications attendue");
+    const updated = structuredClone(program), seen = new Set();
+    for (const edit of edits) {
+      if (!record(edit) || !validId(edit.id) || typeof edit.op !== "string" ||
+          !Array.isArray(edit.args) || Object.keys(edit).some(k => !["scope","id","was","op","args"].includes(k)))
+        fail("EDIT", "Modification invalide");
+      const {scope = null,id,was,op,args} = edit;
+      if (scope !== null && (typeof scope !== "string" || !Object.hasOwn(updated?.defs ?? {},scope)))
+        fail("SCOPE", "Définition inconnue", {scope});
+      const rows = (scope === null ? updated : updated.defs[scope])?.nodes;
+      const index = Array.isArray(rows) ? rows.findIndex(row => Array.isArray(row) && row[0] === id) : -1;
+      if (index < 0) fail("REF", "Référence absente", {scope,id});
+      const key = JSON.stringify([scope,id]);
+      if (seen.has(key) || (was !== undefined && rows[index][1] !== was))
+        fail("CONFLICT", "Modification en conflit", {scope,id,actual:rows[index][1]});
+      seen.add(key);
+      rows[index] = [id,op,...structuredClone(args)];
+    }
+    analyze(updated);
+    return updated;
+  }
+
+  // Find closed, repeated computations over inputs. Nodes are canonicalized
+  // by first encounter (parameters) and postorder (operations), not by ID.
+  function factor(program, name = "learned") {
+    const {main} = analyze(program);
+    checkName(name);
+    if (Object.hasOwn(program.defs ?? {},name))
+      fail("CONFLICT", "Opération déjà définie", {scope:name});
+    const lookup = new Map(main.order.map(n => [n.id,n]));
+    const users = new Map(main.order.map(n => [n.id,new Set()]));
+    for (const n of main.order)
+      if (n.op !== "input") for (const ref of n.args) users.get(ref).add(n.id);
+
+    const groups = new Map();
+    for (const root of main.order) {
+      const inputs = new Set(), body = new Set();
+      function collect(id) {
+        const node = lookup.get(id);
+        if (node.op === "input") { inputs.add(id); return; }
+        if (body.has(id)) return;
+        node.args.forEach(collect);
+        body.add(id);
+      }
+      collect(root.id);
+      if (body.size < 2 || inputs.size > limits.params) continue;
+      // Preserve sharing. No consumer outside this region may lose a dependency.
+      if ([...body].some(id => id !== root.id && [...users.get(id)].some(u => !body.has(u)))) continue;
+      const local = new Map([...inputs,...body].map((id,i) => [id,i]));
+      const def = {
+        params:[...inputs].map(id => lookup.get(id).type),
+        nodes:[...body].map(id => {
+          const {op,args} = lookup.get(id);
+          return [local.get(id),op,...args.map(ref => local.get(ref))];
+        }),
+        out:local.get(root.id)
+      };
+      const key = JSON.stringify(def);
+      if (!groups.has(key)) groups.set(key,{def, matches:[]});
+      groups.get(key).matches.push({root:root.id,body,inputs});
+    }
+
+    const best = [...groups.values()]
+      .filter(g => g.matches.length >= 2)
+      .sort((a,b) => b.matches.length*(b.def.nodes.length-1) - a.matches.length*(a.def.nodes.length-1))[0];
+    if (!best) return {program:structuredClone(program), extracted:null};
+    const updated = structuredClone(program);
+    const remove = new Set(), calls = new Map();
+    for (const {root,body,inputs} of best.matches) {
+      calls.set(root,[root,name,...inputs]);
+      for (const id of body) if (id !== root) remove.add(id);
+    }
+    updated.nodes = updated.nodes.filter(([id]) => !remove.has(id)).map(row => calls.get(row[0]) ?? row);
+    updated.defs = {...updated.defs,[name]:best.def};
+    analyze(updated);
+    return {program:updated, extracted:{name,calls:[...calls.keys()],removed:remove.size}};
+  }
+
+  const equal = (actual,expected) => Array.isArray(expected)
+    ? Array.isArray(actual) && actual.length === expected.length && actual.every((v,i) => v === expected[i])
+    : actual === expected;
+
+  // Exact numeric comparisons. Each case overrides only top-level inputs.
+  function verify(program, cases) {
+    analyze(program);
+    if (!Array.isArray(cases) || !cases.length || cases.length > 64)
+      fail("CASES", "Il faut entre 1 et 64 tests");
+    const results = cases.map((test,index) => {
+      if (!record(test) || !record(test.inputs)) fail("CASE", "Test invalide", {index});
+      const expected = checked(test.expected,{index});
+      const edits = Object.entries(test.inputs).map(([id,value]) => {
+        if (String(Number(id)) !== id || !validId(Number(id))) fail("ID","Identifiant invalide",{index});
+        return {id:Number(id),was:"input",op:"input",args:[value]};
+      });
+      const instance = edits.length ? patch(program,edits) : program;
+      const actual = run(instance);
+      return {pass:equal(actual,expected),expected,actual};
+    });
+    return {pass:results.every(r => r.pass),results};
+  }
+
+  // Bounded enumerative synthesis. Keep all shortest matches because two
+  // different instructions can agree on the supplied examples.
+  function synthesize(cases, maxDepth = 5) {
+    if (!Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > 5)
+      fail("DEPTH","Profondeur de recherche entre 1 et 5");
+    if (!Array.isArray(cases) || !cases.length || cases.length > 16)
+      fail("CASES","Il faut entre 1 et 16 exemples");
+    const inputs = cases.map((test,index) => {
+      const input = test?.inputs?.[0];
+      if (!record(test?.inputs) || Object.keys(test.inputs).length !== 1 ||
+          !Array.isArray(input) || input.length > 128 ||
+          (Array.isArray(test.expected) && test.expected.length > 128))
+        fail("CASE","Une liste en entrée 0 et 128 éléments maximum par liste",{index});
+      checked(test.expected,{index});
+      return checked(input,{index});
+    });
+    const unary = Object.keys(ops).filter(op => ops[op][0].length === 1);
+    const matches = [];
+    let tried = 0;
+    function search(values,path,remaining) {
+      for (const op of unary) {
+        if (remaining > 1 && ops[op][1] !== "list") continue;
+        const next = [...path,op];
+        if (remaining === 1) tried++;
+        let results;
+        try {
+          results = values.map(v => checked(ops[op][2](v)));
+        } catch (e) {
+          if (e.code === "NON_FINITE") continue;
+          throw e;
+        }
+        if (remaining > 1) search(results,next,remaining-1);
+        else if (results.every((v,i) => equal(v,cases[i].expected))) matches.push(next);
+      }
+    }
+    for (let depth=1; depth<=maxDepth && !matches.length; depth++) search(inputs,[],depth);
+    if (!matches.length) fail("NO_MATCH","Aucune suite compatible à cette profondeur",{maxDepth,tried});
+    const nodes = [[0,"input",copy(inputs[0])], ...matches[0].map((op,i) => [i+1,op,i])];
+    return {program:{nodes,out:nodes.length-1},tried,matchCount:matches.length,matches:matches.slice(0,16)};
+  }
+
+  // Exhaust finite domains only. Compare the candidate with the reference VM
+  // on every list over an explicit alphabet, shortest inputs first.
+  function audit(program,reference,domain,backend="js") {
+    const {id,values,maxLength} = domain ?? {};
+    if (!validId(id) || !Array.isArray(values) || !values.length || values.length>16 ||
+        !Number.isInteger(maxLength) || maxLength<0 || maxLength>8)
+      fail("DOMAIN","Indiquez id, values (1 à 16 nombres) et maxLength (0 à 8)");
+    checked(values);
+    if (new Set(values).size !== values.length) fail("DOMAIN","Valeurs répétées");
+    const total = Array.from({length:maxLength+1},(_,i) => values.length**i).reduce((a,b)=>a+b);
+    if (total>4096) fail("DOMAIN_LIMIT","Maximum 4096 listes à comparer");
+    const [candidate,spec] = [program,reference].map(p => {
+      const plan = compile(p);
+      const slot = plan.find(n => n.id === id);
+      if (slot?.op !== "input" || slot.type !== "list") fail("DOMAIN","Entrée de liste absente",{id});
+      const weight = plan.reduce((s,n) => s+(n.op==="input" && n.type==="list" ? n.args[0].length : 0),0);
+      if (total*(weight+plan.length) > 500000) fail("DOMAIN_LIMIT","Réduisez le domaine");
+      const clone = structuredClone(p);
+      return {clone,row:clone.nodes.find(row => row[0]===id)};
+    });
+    let tested = 0;
+    for (let len=0;len<=maxLength;len++) {
+      for (let i=0;i<values.length**len;i++) {
+        const input = Array.from({length:len},(_,j) => values[Math.floor(i/values.length**j)%values.length]);
+        candidate.row[2] = spec.row[2] = input;
+        const expected = run(spec.clone), actual = run(candidate.clone,backend);
+        tested++;
+        if (!equal(actual,expected)) return {pass:false,tested,total,counterexample:{input,expected,actual}};
+      }
+    }
+    return {pass:true,tested,total};
+  }
+
+  function request(message) {
+    try {
+      const {action,program,edits,name,cases} = message ?? {};
+      switch (action) {
+        case "describe": return {ok:true,...describe()};
+        case "check": {
+          const plan = compile(program);
+          return {ok:true,type:plan.at(-1).type,steps:plan.length};
+        }
+        case "run": return {ok:true,...execute(program,message.backend)};
+        case "emitC": return {ok:true,...native.emit(compile(program))};
+        case "audit": return {ok:true,...audit(program,message.reference,message.domain,message.backend)};
+        case "trace": return {ok:true,trace:[...steps(program)]};
+        case "patch": return {ok:true,program:patch(program,edits)};
+        case "factor": return {ok:true,...factor(program,name)};
+        case "verify": return {ok:true,...verify(program,cases)};
+        case "synthesize": return {ok:true,...synthesize(cases,message.maxDepth)};
+        default: fail("ACTION", "Action inconnue");
+      }
+    } catch (e) {
+      return {ok:false,error:{code:"INVALID",...e,message:e.message}};
+    }
+  }
+
+  return {describe,compile,steps,run,execute,patch,factor,verify,synthesize,audit,request};
 })();
 if (typeof module !== "undefined") module.exports = NOA;
 
-const $=id=>document.getElementById(id);
-const examples=[
-[[0,"input",[1,2,3,4,5,6,7,8]],[1,"even",0],[2,"square",1],[3,"sum",2]],
-[[0,"input",100],[1,"input",1.2],[2,"mul",0,1],[3,"input",15],[4,"sub",2,3]],
-[[0,"input",[42,7,15,-3,8]],[1,"sort",0]],
-[[0,"input",[10,14,18]],[1,"sum",0],[2,"count",0],[3,"div",1,2]]];
-const names={input:["Entrée","↳"],even:["Pairs","2n"],odd:["Impairs","≠"],square:["Carrés","x²"],sum:["Somme","Σ"],count:["Effectif","#"],mul:["Produit","×"],sub:["Différence","−"],add:["Addition","+"],div:["Quotient","÷"],sort:["Tri","↑"]};
-let plan=[],trace=[],vm,index=0,dirty=false,failed=false;
-function draw(){
- const levels=[],pos=new Map(),g=$("graph");
- for(const n of plan)(levels[n.depth]??=[]).push(n);
- const w=Math.max(g.parentElement.clientWidth,levels.length*248),h=Math.max(254,...levels.map(a=>a.length*154+28));
- g.style.width=w+"px";g.style.height=h+"px";
- levels.forEach((a,i)=>a.forEach((n,j)=>pos.set(n.id,[(i+.5)*w/levels.length-94,h/2+(j-(a.length-1)/2)*154-64])));
- let wires="",cards="";
- plan.forEach(({id,op,args,type},i)=>{
- const [x,y]=pos.get(id),r=trace[i],v=r?.value,last=i===plan.length-1;
- if(op!=="input")args.forEach((ref,k)=>{
- const [a,b]=pos.get(ref),u=a+188,t=b+64,z=y+64+(k-(args.length-1)/2)*28,m=(x+u)/2;
- wires+='<path d="M'+u+' '+t+' C'+m+' '+t+' '+m+' '+z+' '+x+' '+z+'" stroke="'+(r?"#856be6":"#bec5da")+'" fill="none" stroke-width="2"/><circle cx="'+x+'" cy="'+z+'" r="4" fill="#8064de"/>';
- });
- let bars="";
- if(Array.isArray(v)){const max=Math.max(1,...v.map(Math.abs));bars=v.slice(0,20).map(n=>'<i style="height:'+Math.max(2,Math.abs(n)* (25/max))+'px;'+(last?'background:white':'')+'"></i>').join("")}
- cards+='<div class="node '+(r?last?"last":"done":"")+'" style="left:'+x+'px;top:'+y+'px"><div class="row"><span class="icon">'+names[op][1]+'</span><strong>'+names[op][0]+'</strong><span class="sp"></span><code>#'+id+'</code></div><div class="val">'+(r?JSON.stringify(v):"…")+'</div>'+(bars?'<div class="bars">'+bars+'</div>':'<code>'+(last?"Sortie · ":"")+type+'</code>')+'</div>';
- });
- g.innerHTML='<svg class="wires" width="'+w+'" height="'+h+'">'+wires+'</svg>'+cards;
- $("trace").innerHTML=trace.map(({id,op,value},i)=>'<div class="row '+(i===plan.length-1?"result":"")+'"><span class="muted mono">#'+id+'</span><b>'+op+'</b><span class="sp"></span><code>'+JSON.stringify(value)+'</code></div>').join("");
- $("trace").scrollTop=$("trace").scrollHeight;
- $("count").textContent="· "+plan.length+" nœud"+(plan.length>1?"s":"");
- $("progress").textContent=trace.length+" / "+plan.length;
- $("status").textContent=failed?"Erreur":!trace.length?"Prêt":trace.length===plan.length?"✓ Terminé":"En pause";
- $("status").style.color=failed?"#ac2032":"";
+"use strict";
+const $ = id => document.getElementById(id);
+const examples = [{"nodes":[[0,"input",[1,2,3,4,5,6,7,8]],[1,"even",0],[2,"square",1],[3,"sum",2]],"out":3},{"nodes":[[0,"input",[1,2,3,4]],[1,"even",0],[2,"square",1],[3,"sum",2],[4,"input",[5,6,7,8]],[5,"even",4],[6,"square",5],[7,"sum",6],[8,"add",3,7]],"out":8},{"defs":{"evenEnergy":{"params":["list"],"nodes":[[1,"even",0],[2,"square",1],[3,"sum",2]],"out":3}},"nodes":[[0,"input",[1,2,3,4]],[3,"evenEnergy",0],[4,"input",[5,6,7,8]],[7,"evenEnergy",4],[8,"add",3,7]],"out":8},{"nodes":[[0,"input",100],[1,"input",1.2],[2,"mul",0,1],[3,"input",15],[4,"sub",2,3]],"out":4},{"nodes":[[0,"input",[42,7,15,-3,8]],[1,"sort",0]],"out":1},{"nodes":[[0,"input",[10,14,18]],[1,"sum",0],[2,"count",0],[3,"div",1,2]],"out":3}];
+const training = [{"inputs":{"0":[1,2,3,4]},"expected":20},{"inputs":{"0":[5,6,7,8]},"expected":100},{"inputs":{"0":[-2,3,5]},"expected":4}];
+const names = {
+  input:["Entrée","↳"],even:["Pairs","2n"],odd:["Impairs","≠"],square:["Carrés","x²"],
+  sum:["Somme","Σ"],count:["Effectif","#"],mul:["Produit","×"],sub:["Différence","−"],
+  add:["Addition","+"],div:["Quotient","÷"],sort:["Tri","↑"]
+};
+let plan = [], trace = [], vm, index = 0, dirty = false, failed = false, previous, response;
+const parse = () => JSON.parse($("src").value);
+const replaceOK = () => !dirty || confirm("Remplacer le programme modifié ?");
+const note = message => $("note").textContent = message;
+function format(program) {
+  // Keep each instruction on one line even with nested definitions.
+  const text = JSON.stringify(program,null,2);
+  return text.replace(/\[\s*\d+,\s*"[A-Za-z0-9_]+"(?:,\s*(?:\[[^\[\]]*\]|[-+\deE.]+))*\s*\]/g,
+    row => JSON.stringify(JSON.parse(row)));
 }
-function fail(e){failed=true;$("error").hidden=false;$("error").textContent=e.message;draw()}
-function prepare(){
- trace=[];plan=[];failed=false;$("error").hidden=true;
- try{const p=JSON.parse($("src").value);plan=NOA.compile(p);vm=NOA.steps(p);draw()}catch(e){fail(e)}
+
+function draw() {
+  const levels = [], pos = new Map(), g = $("graph");
+  const visible = plan.filter(n => typeof n.id === "number");
+  const values = new Map(trace.map(r => [r.id,r.value]));
+  const current = trace.at(-1)?.id;
+  for (const n of visible) (levels[n.depth] ??= []).push(n);
+  const w = Math.max(g.parentElement.clientWidth,levels.length*218);
+  const h = Math.max(188,...levels.map(a => a.length*126+28));
+  g.style.width = w+"px";
+  g.style.height = h+"px";
+  levels.forEach((a,i) => a.forEach((n,j) =>
+    pos.set(n.id,[(i+.5)*w/levels.length-87,h/2+(j-(a.length-1)/2)*126-53])));
+  let wires = "", cards = "";
+  visible.forEach(({id,op,args,type},i) => {
+    const [x,y] = pos.get(id), v = values.get(id), done = values.has(id), last = i === visible.length-1;
+    const inside = String(current).startsWith(id+"/");
+    if (op !== "input") args.forEach((ref,k) => {
+      const [a,b] = pos.get(ref), u = a+174, t = b+53, z = y+53+(k-(args.length-1)/2)*10, m = (x+u)/2;
+      wires += '<path d="M'+u+' '+t+' C'+m+' '+t+' '+m+' '+z+' '+x+' '+z+'" stroke="'+
+        (done||inside?"#856be6":"#bec5da")+'" fill="none" stroke-width="2"/><circle cx="'+x+'" cy="'+z+'" r="4" fill="#8064de"/>';
+    });
+    let bars = "";
+    if (Array.isArray(v)) {
+      const max = Math.max(1,...v.map(Math.abs));
+      bars = v.slice(0,20).map(n => '<i style="height:'+Math.max(2,Math.abs(n)/max*21)+'px"></i>').join("");
+    }
+    // op is a validated ASCII identifier. All values and IDs are numeric.
+    const [title,icon] = names[op] ?? [op,"ƒ"];
+    cards += '<div class="node '+(done ? last?"last":"done" : inside?"active":"")+'" style="left:'+x+'px;top:'+y+'px">'+
+      '<div class="row"><span class="icon">'+icon+'</span><strong title="'+title+'">'+title+'</strong><span class="grow"></span><code>#'+id+'</code></div>'+
+      '<div class="val">'+(done?JSON.stringify(v):inside?"#"+current:"…")+'</div>'+
+      (bars?'<div class="bars">'+bars+'</div>':'<code>'+(last?"Sortie · ":"")+type+'</code>')+'</div>';
+  });
+  g.innerHTML = '<svg class="wires" width="'+w+'" height="'+h+'">'+wires+'</svg>'+cards;
+  $("trace").innerHTML = trace.map(({id,op,value},i) =>
+    '<div class="row '+(i===plan.length-1?"result":typeof id==="string"?"inner":"")+'">'+
+    '<span class="muted mono">#'+id+'</span><b>'+op+'</b><span class="grow"></span><code>'+JSON.stringify(value)+'</code></div>').join("");
+  $("trace").scrollTop = $("trace").scrollHeight;
+  $("count").textContent = "· "+visible.length+" nœud"+(visible.length===1?"":"s");
+  $("progress").textContent = trace.length+" / "+plan.length;
+  $("status").textContent = failed?"Erreur":!trace.length?"Prêt":trace.length===plan.length?"✓ Terminé":"En pause";
+  $("status").style.color = failed?"#ac2032":"";
+  $("save").disabled = !plan.length;
+  $("factor").disabled = !plan.length;
+  $("wasmRun").disabled = !plan.length;
 }
-function execute(single=false){
- if(failed||trace.length===plan.length)prepare();
- if(failed)return;
- try{do{trace.push(vm.next().value)}while(!single&&trace.length<plan.length);draw()}catch(e){fail(e)}
+
+function fail(e) {
+  failed = true;
+  $("error").textContent = [e.code,e.scope,e.id!=null?"#"+e.id:null,e.message].filter(Boolean).join(" · ");
+  draw();
 }
-function loadExample(i){
- index=i;$("example").selectedIndex=i;dirty=false;
- const rows=examples[i];$("src").value='{\n  "nodes": [\n    '+rows.map(r=>JSON.stringify(r)).join(',\n    ')+'\n  ],\n  "out": '+rows.at(-1)[0]+'\n}';prepare();execute()
+function prepare() {
+  trace = []; plan = []; failed = false;
+  $("error").textContent = $("stats").textContent = $("speed").textContent = "";
+  try {
+    const p = parse();
+    plan = NOA.compile(p);
+    vm = NOA.steps(p);
+    const defs = Object.keys(p.defs ?? {}).length;
+    $("stats").textContent = defs ? defs+" opération"+(defs>1?"s":"")+" dans defs" : "JSON · Ctrl + Entrée";
+    draw();
+  } catch (e) { fail(e); }
 }
-function edited(){dirty=true;$("example").selectedIndex=4;prepare()}
-$("src").oninput=edited;
-$("src").onkeydown=e=>{if(e.ctrlKey&&e.key==="Enter"){e.preventDefault();execute()}};
-$("run").onclick=()=>execute();$("step").onclick=()=>execute(true);$("reset").onclick=prepare;
-const replaceOK=()=>!dirty||confirm("Remplacer le programme modifié ?");
-$("example").onchange=e=>{if(replaceOK())loadExample(e.target.selectedIndex);else e.target.selectedIndex=4};
-$("restore").onclick=()=>{if(replaceOK())loadExample(index)};
-$("save").onclick=()=>{if(!plan.length)return prepare();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([$("src").value],{type:"application/json"}));a.download="programme.noa.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
-$("openFile").onclick=()=>$("file").click();
-$("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!replaceOK())return;try{const s=await f.text();NOA.compile(JSON.parse(s));$("src").value=s;edited();execute()}catch(err){alert(err.message)}};
-window.onresize=draw;loadExample(0);
-</script></html>
+function execute(single=false) {
+  if (failed || trace.length===plan.length) prepare();
+  if (failed) return;
+  if (single) $("tracePanel").open = true;
+  try {
+    do { trace.push(vm.next().value); } while (!single && trace.length<plan.length);
+    draw();
+  } catch (e) { fail(e); }
+}
+function edited() {
+  dirty = true;
+  $("example").selectedIndex = examples.length;
+  $("apply").hidden = true;
+  $("saveC").hidden = true;
+  $("reply").textContent = "";
+  note("");
+  prepare();
+}
+function replace(program) {
+  if (!replaceOK()) return false;
+  previous = $("src").value;
+  $("undo").hidden = false;
+  $("src").value = format(program);
+  edited();
+  execute();
+  return true;
+}
+function loadExample(i) {
+  index = i; dirty = false;
+  $("example").selectedIndex = i;
+  $("undo").hidden = $("apply").hidden = true;
+  $("saveC").hidden = true;
+  $("reply").textContent = "";
+  $("src").value = format(examples[i]);
+  note("");
+  prepare(); execute();
+}
+$("undo").onclick = () => {
+  if (!replaceOK()) return;
+  $("src").value = previous;
+  $("undo").hidden = true;
+  edited(); execute();
+};
+$("src").oninput = edited;
+$("src").onkeydown = e => {
+  if ((e.ctrlKey || e.metaKey) && e.key==="Enter") { e.preventDefault(); execute(); }
+};
+$("run").onclick = () => execute();
+$("wasmRun").onclick = () => {
+  execute();
+  if (failed) return;
+  try {
+    const result = NOA.execute(parse(),"wasm");
+    if (JSON.stringify(result.value) !== JSON.stringify(trace.at(-1).value))
+      throw Error("Les moteurs ont renvoyé des résultats différents.");
+    $("speed").textContent = result.kernels ?
+      "Même résultat · "+result.kernels+" boucle(s) Wasm" : "Calcul exécuté en JavaScript";
+  } catch (e) { fail(e); }
+};
+$("step").onclick = () => execute(true);
+$("reset").onclick = prepare;
+$("example").onchange = e => {
+  if (replaceOK()) loadExample(e.target.selectedIndex);
+  else e.target.selectedIndex = examples.length;
+};
+$("restore").onclick = () => { if (replaceOK()) loadExample(index); };
+function download(text,name,type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text],{type}));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href),2000);
+}
+$("save").onclick = () => download($("src").value,"programme.noa.json","application/json");
+$("saveC").onclick = () => download(response.source,"generated.h","text/plain");
+$("openFile").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const program = JSON.parse(await f.text());
+    NOA.compile(program);
+    replace(program);
+  } catch (err) { note(err.message); }
+};
+$("factor").onclick = () => {
+  try {
+    const p = parse();
+    let name = "motif", i = 1;
+    while (Object.hasOwn(p.defs ?? {},name)) name = "motif"+i++;
+    const result = NOA.factor(p,name);
+    if (!result.extracted) return note("Aucun motif répété. Essayez l’exemple « Calcul répété ».");
+    if (replace(result.program)) $("tracePanel").open = true;
+  } catch (err) { note(err.message); }
+};
+
+function tab(agent) {
+  $("learn").hidden = agent;
+  $("agent").hidden = !agent;
+  $("learnTab").setAttribute("aria-pressed",String(!agent));
+  $("agentTab").setAttribute("aria-pressed",String(agent));
+  note("");
+}
+$("learnTab").onclick = () => tab(false);
+$("agentTab").onclick = () => tab(true);
+
+function invalidate() {
+  $("suggestions").replaceChildren();
+  $("add").disabled = $("examples").children.length >= 17;
+  note("");
+}
+function addCase({inputs,expected}) {
+  const row = document.createElement("div");
+  row.className = "row case";
+  row.innerHTML = '<input aria-label="Liste d’entrée"><span>→</span><input aria-label="Résultat attendu"><button class="text" aria-label="Supprimer cet exemple">×</button>';
+  row.children[0].value = JSON.stringify(inputs[0]);
+  row.children[2].value = JSON.stringify(expected);
+  row.lastChild.onclick = () => { row.remove(); invalidate(); };
+  $("examples").append(row);
+  invalidate();
+}
+function readCases() {
+  return [...document.querySelectorAll(".case")].map(row => ({
+    inputs:{0:JSON.parse(row.children[0].value)}, expected:JSON.parse(row.children[2].value)
+  }));
+}
+function discover(load) {
+  invalidate();
+  try {
+    const cases = readCases();
+    const {matches,matchCount,tried} = NOA.synthesize(cases);
+    const box = $("suggestions");
+    box.textContent = tried+" suites testées · "+matchCount+(matchCount>1?" solutions minimales":" solution minimale");
+    box.append(document.createElement("br"));
+    matches.forEach((ops,i) => {
+      const button = document.createElement("button");
+      button.textContent = ops.join(" → ");
+      button.setAttribute("aria-pressed",String(false));
+      button.onclick = () => {
+        const nodes = [[0,"input",cases[0].inputs[0]],...ops.map((op,i) => [i+1,op,i])];
+        if (!replace({nodes,out:ops.length})) return;
+        for (const other of box.querySelectorAll("button"))
+          other.setAttribute("aria-pressed",String(button === other));
+      };
+      box.append(button);
+      if (load && i === 0) button.click();
+    });
+  } catch (e) { note(e.message); }
+}
+$("examples").oninput = invalidate;
+$("add").onclick = () => addCase({inputs:{0:[]},expected:0});
+$("find").onclick = () => discover(true);
+const presets = {
+  check:{}, run:{backend:"wasm"}, describe:{}, trace:{}, emitC:{},
+  patch:{edits:[{id:1,was:"even",op:"odd",args:[0]}]},
+  factor:{name:"evenEnergy"}, verify:{cases:training}, synthesize:{cases:training},
+  audit:{reference:examples[0],domain:{id:0,values:[-2,-1,0,1,2],maxLength:4},backend:"wasm"}
+};
+for (const name of Object.keys(presets)) $("action").add(new Option(name,name));
+$("action").onchange = () => {
+  const action = $("action").value;
+  $("req").value = JSON.stringify({action,...presets[action]},null,2);
+  $("apply").hidden = $("saveC").hidden = true;
+  $("reply").textContent = "";
+};
+$("req").oninput = () => { $("apply").hidden = $("saveC").hidden = true; $("reply").textContent = ""; };
+$("send").onclick = () => {
+  try {
+    const req = JSON.parse($("req").value);
+    if (!["synthesize","describe"].includes(req.action) && !Object.hasOwn(req,"program")) req.program = parse();
+    response = NOA.request(req);
+  } catch (e) { response = {ok:false,error:{code:"JSON",message:e.message}}; }
+  $("reply").textContent = JSON.stringify(response,null,2);
+  $("apply").hidden = !response.ok || !response.program;
+  $("saveC").hidden = !response.ok || !response.source;
+};
+$("apply").onclick = () => replace(response.program);
+window.onresize = draw;
+training.forEach(addCase);
+$("action").onchange();
+loadExample(0);
+discover(false);
+
+</script>
+</body></html>

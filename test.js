@@ -16,3 +16,4 @@ for(const [nodes,msg] of [
 [[input,[1,"sum"]],/arguments/],[[[0,"input",[1e200]],[1,"square",0]],/finis/]
 ])assert.throws(()=>calc(nodes),msg);
 console.log("17 tests OK");
+require("./test-v2");

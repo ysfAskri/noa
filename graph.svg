@@ -8,8 +8,8 @@
 <rect width="1120" height="310" rx="22" fill="url(#grid)"/>
 <g font-family="Arial, sans-serif" fill="#faf8ff">
 <text x="54" y="146" font-size="94" font-weight="bold" letter-spacing="-4">NØA</text>
-<text x="60" y="192" font-size="20" fill="#bcb4e9">Graph language</text>
-<text x="60" y="222" font-size="20" fill="#bcb4e9">&amp; virtual machine</text>
+<text x="60" y="192" font-size="18" fill="#bcb4e9">A programming language</text>
+<text x="60" y="222" font-size="18" fill="#bcb4e9">for AI agents</text>
 <g stroke="#ad99ff" fill="none" stroke-width="3">
 <path d="M512 155 C584 155 546 83 618 83 H764 C828 83 804 143 874 143"/>
 <path d="M512 155 C584 155 546 227 618 227 H764 C828 227 804 167 874 167"/>

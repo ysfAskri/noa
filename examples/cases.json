@@ -1,0 +1,5 @@
+[
+  {"inputs": {}, "expected": 120},
+  {"inputs": {"0": [-4, 0, 3], "4": [2, 1]}, "expected": 20},
+  {"inputs": {"0": [], "4": []}, "expected": 0}
+]
