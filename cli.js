@@ -6,17 +6,26 @@ const noa = require("./noa");
 // One JSON request on stdin, or a convenience form for local files.
 // stdout is always a single JSON response, including validation failures.
 function main(args) {
-  const read = file => JSON.parse(fs.readFileSync(file && file !== "-" ? file : 0,"utf8"));
+  const text = file => fs.readFileSync(file && file !== "-" ? file : 0,"utf8").replace(/^\uFEFF/,"");
+  const read = file => JSON.parse(text(file));
   try {
     if (!args.length) return noa.request(read());
     const [action,file,extra,variant="auto"] = args;
     if (action === "describe") return noa.request({action});
     if (action === "synthesize")
       return noa.request({action,cases:read(file),maxDepth:extra === undefined ? undefined : Number(extra)});
-    const message = {action,program:read(file)};
+    const message = {action,program:/\.noa$/i.test(file) ? text(file) : read(file)};
+    if (action === "build" && /\.exe$/i.test(extra)) {
+      if (!["auto","O0","O2"].includes(variant)) return {ok:false,error:{code:"ARGS",message:"Expected O0 or O2"}};
+      const {exeBase64,...report} = noa.request({action:"emitExe",program:message.program,optimize:variant!=="O0"});
+      if (!report.ok) return report;
+      fs.writeFileSync(extra,Buffer.from(exeBase64,"base64"),{flag:"wx"});
+      return {...report,file:extra};
+    }
+    if (action==="emitExe") message.optimize=extra!=="O0";
     if (action === "emitX64") message.variant = extra;
     if (action === "build") {
-      if (!extra || !/\.dll$/i.test(extra)) return {ok:false,error:{code:"ARGS",message:"Output .dll required"}};
+      if (!extra || !/\.dll$/i.test(extra)) return {ok:false,error:{code:"ARGS",message:"Output .exe or .dll required"}};
       const report = variant === "auto"
         ? noa.request({action:"run",program:message.program,backend:"auto"})
         : {ok:true,winner:variant,cache:"off",skipped:"cross-compile"};
@@ -26,7 +35,10 @@ function main(args) {
       fs.writeFileSync(extra,Buffer.from(binary.dllBase64,"base64"),{flag:"wx"});
       return {...report,file:extra,codeBytes:binary.codeBytes,target:binary.target};
     }
-    if (action === "run") message.backend = extra;
+    if (action === "run") {
+      if (typeof message.program==="string" || message.program?.functions) message.args=args.slice(2);
+      else message.backend = extra;
+    }
     if (action === "factor") message.name = extra;
     if (action === "patch" || action === "verify") {
       if (!extra) return {ok:false,error:{code:"ARGS",message:"Provide a second JSON file"}};

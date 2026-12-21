@@ -1,18 +1,56 @@
 # NØA · A programming language for AI agents
 
-**Give an agent examples. Get a program, test it, and compile it straight to x86-64.** NØA 0.3 is an experimental language for arithmetic and numeric lists. It can measure multiple implementations on your CPU and remember which one won.
+**Write a program in NØA or generate it as JSON. Compile it directly to a standalone Windows executable.** NØA 0.4 adds loops, branching, recursion, local arrays and automatic x86-64 optimization.
 
 [Download the playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Agent protocol](PROTOCOL.md) · [Native benchmarks](BENCHMARKS.md) · [Français](README.fr.md)
 
-![NØA, a programming language for AI agents. Two instructions share one input to compute a mean.](graph.svg)
+![From energy.noa to energy.exe. Keeping 2 and 4, squaring them and summing gives 20.](graph.svg)
 
-## New in 0.3 · Direct machine code
+## Build your first executable
 
-The [x64 backend](x64.js) writes instructions, resolves jumps and produces a Windows DLL in memory. There is no C, assembler or external linker in this path.
+Use Node.js 22+ to build, or download the [single-file playground](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) and click **Compiler en .exe**. On Windows x64 the resulting console application runs independently of Node and Python.
 
-```sh
+```powershell
 git clone https://github.com/ysfAskri/noa.git
 cd noa
+node cli.js build examples/energy.noa energy.exe
+.\energy.exe 4
+# 20
+.\energy.exe 8
+# 120
+```
+
+```text
+fn square(x) {
+  return x * x;
+}
+
+fn energy(n) {
+  let total = 0;
+  for i in 1..n + 1 {
+    if i % 2 == 0 {
+      total = total + square(i);
+    }
+  }
+  return total;
+}
+
+fn main() {
+  let limit = arg(0, 4);
+  print(energy(limit));
+  return 0;
+}
+```
+
+The [compiler](exe.js) is written in JavaScript. It allocates registers, inlines small functions and encodes x64 instructions. The [PE writer](pe.js) builds the executable without a C intermediate, external assembler or linker. On this example, optimization cut machine code from **1,000 to 630 bytes**. [Reproduce the measurements](BENCHMARKS.md).
+
+Try [recursive Fibonacci](examples/fib.noa), [Euclid's algorithm](examples/gcd.noa), [insertion sort](examples/sort.noa) or [FizzBuzz](examples/fizzbuzz.noa). The compiler currently focuses on signed integers and fixed local arrays. Read the [language guide](LANGUAGE.md) for the syntax, agent JSON format and limits.
+
+## Numeric graphs and tuned DLLs
+
+The earlier graph language remains available under **Graphes** in the playground. A graph can be interpreted, synthesized from examples or compiled to a DLL for supported numeric chains.
+
+```sh
 node cli.js build examples/energy.json energy.dll scalar
 ```
 
@@ -53,7 +91,7 @@ The synthesizer tries **126 pipelines** and finds two shortest answers. One keep
 }
 ```
 
-Open [NOA.html](NOA.html) offline and select **Synthétiser** to try it. The interface is in French. Synthesis enumerates typed instruction sequences up to length five. It does not train a model.
+Open [NOA.html](NOA.html) offline and select **Graphes → Synthétiser** to try it. The interface is in French. Synthesis enumerates typed instruction sequences up to length five. It does not train a model.
 
 ## Teach the language a new operation
 
@@ -90,6 +128,7 @@ An agent sends one JSON request to `node cli.js` on standard input and reads one
 | Goal | Actions |
 | --- | --- |
 | Discover the instruction set and check types | `describe`, `check` |
+| Parse structured source or compile a console application | `parse`, `emitExe` |
 | Generate, refactor or repair a program | `synthesize`, `factor`, `patch` |
 | Execute and inspect intermediate values | `run`, `trace` |
 | Check examples or find a counterexample on a finite domain | `verify`, `audit` |
@@ -108,6 +147,7 @@ Use Node.js 22 or newer. No install step is needed.
 
 ```sh
 node test.js
+node test-exe.js
 node test-x64.js --static
 node benchmark.js
 node build.js

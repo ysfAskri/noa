@@ -1,0 +1,19 @@
+fn square(x) {
+  return x * x;
+}
+
+fn energy(n) {
+  let total = 0;
+  for i in 1..n + 1 {
+    if i % 2 == 0 {
+      total = total + square(i);
+    }
+  }
+  return total;
+}
+
+fn main() {
+  let limit = arg(0, 4);
+  print(energy(limit));
+  return 0;
+}

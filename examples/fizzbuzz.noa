@@ -1,0 +1,12 @@
+fn main() {
+  for i in 1..16 {
+    if i % 3 == 0 && i % 5 == 0 {
+      print("FizzBuzz");
+    } else {
+      if i % 3 == 0 { print("Fizz"); continue; }
+      if i % 5 == 0 { print("Buzz"); continue; }
+      print(i);
+    }
+  }
+  return 0;
+}

@@ -1,10 +1,12 @@
-# NØA 0.3 agent protocol
+# NØA 0.4 agent protocol
 
 Call `require("./noa").request(message)` or send one UTF-8 JSON object to `node cli.js` on stdin. The CLI writes one JSON object. No state persists across requests. Pass the returned `program` into the next request.
 
 | Action | Required fields | Optional fields | Successful result besides `ok` |
 | --- | --- | --- | --- |
 | describe | — | — | version, limits, requests, types, operations, examples |
+| parse | program (source text) | — | structured program |
+| emitExe | program (source or structured JSON) | optimize | exeBase64, target, codeBytes, fileBytes, functions, stats |
 | check | program | — | output type and expanded step count |
 | run | program | backend | value, backend and kernel count or native selection report |
 | emitX64 | program | variant | target, variant, available, codeBytes, format, dllBase64 |
@@ -19,7 +21,11 @@ Call `require("./noa").request(message)` or send one UTF-8 JSON object to `node 
 
 An accepted request returns `ok:true`. A failed comparison returns `ok:true, pass:false` and CLI status 2. Invalid requests, compilation failures and runtime errors return `ok:false`, a structured `error` and status 1. Success has status 0. Use the error code and fields, not the localized message, to decide what to repair.
 
-## Program representation
+## Structured programs
+
+Send a source string or a JSON object with a `functions` field. The [language guide](LANGUAGE.md) lists statement and expression forms. In this mode, `check` reports functions and return type. `run` accepts an optional `args` array and returns stdout, exitCode and a decimal string value. `emitExe` returns the complete PE image. The API never launches the executable. The remaining graph-only actions use the earlier format below.
+
+## Graph representation
 
 A program has `nodes`, a single output ID `out` and optional definitions `defs`. A row is `[id, operation, ...arguments]`. IDs are unique nonnegative safe integers within one scope. References need not precede their uses. Every node and parameter contributes to the output. The runtime rejects cycles, missing references, wrong arity and type mismatches. Computation follows argument order, with shared dependencies computed once.
 

@@ -1,30 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 310" width="1120" height="310">
-<title>NØA · Mean of 10, 14 and 18. Sum 42 divided by count 3 gives 14.</title>
-<defs>
-<pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#aaa0ff" opacity=".22"/></pattern>
-<linearGradient id="bg"><stop stop-color="#131224"/><stop offset="1" stop-color="#282051"/></linearGradient>
-</defs>
-<rect width="1120" height="310" rx="22" fill="url(#bg)"/>
-<rect width="1120" height="310" rx="22" fill="url(#grid)"/>
-<g font-family="Arial, sans-serif" fill="#faf8ff">
-<text x="54" y="146" font-size="94" font-weight="bold" letter-spacing="-4">NØA</text>
-<text x="60" y="192" font-size="18" fill="#bcb4e9">A programming language</text>
-<text x="60" y="222" font-size="18" fill="#bcb4e9">for AI agents</text>
-<g stroke="#ad99ff" fill="none" stroke-width="3">
-<path d="M512 155 C584 155 546 83 618 83 H764 C828 83 804 143 874 143"/>
-<path d="M512 155 C584 155 546 227 618 227 H764 C828 227 804 167 874 167"/>
-</g>
-<g fill="#282445" stroke="#8478ba" stroke-width="1.5">
-<rect x="323" y="108" width="189" height="94" rx="15"/>
-<rect x="618" y="36" width="146" height="94" rx="15"/>
-<rect x="618" y="180" width="146" height="94" rx="15"/>
-<rect x="874" y="96" width="182" height="118" rx="15" fill="#6647de" stroke="#b09bff"/>
-</g>
-<g font-family="monospace" font-size="17" fill="#ccc2ff">
-<text x="343" y="141">#0 input</text><text x="638" y="69">#1 sum</text><text x="638" y="213">#2 count</text><text x="895" y="132" fill="white">#3 div</text>
-</g>
-<g font-weight="bold" font-size="28">
-<text x="343" y="179" font-size="24">[10, 14, 18]</text><text x="638" y="109">42</text><text x="638" y="253">3</text><text x="895" y="189" font-size="48">14</text>
-</g>
-<g fill="#8df3d2"><circle cx="512" cy="155" r="5"/><circle cx="764" cy="83" r="5"/><circle cx="764" cy="227" r="5"/><circle cx="874" cy="143" r="5"/><circle cx="874" cy="167" r="5"/></g>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="454" viewBox="0 0 1160 454" role="img" aria-labelledby="title description">
+  <title id="title">NØA · From an agent's program to a Windows executable</title>
+  <desc id="description">For a limit of 4, keep 2 and 4, square them to get 4 and 16, then add to get 20. The agent writes energy.noa. NØA compiles it to an x64 executable. Running energy.exe 4 prints 20.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".6">
+      <stop stop-color="#131328"/><stop offset="1" stop-color="#232043"/>
+    </linearGradient>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1L7 4L1 7" fill="none" stroke="#ada0ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <rect id="tile" width="48" height="56" rx="10"/>
+    <style>
+      text {font-family:Arial,Helvetica,sans-serif;fill:#faf9ff}
+      .step {font-size:22px;font-weight:bold}
+      .num {font-size:26px;font-weight:bold;fill:#101828}
+      .muted {fill:#aaaac5}
+      .caption {font-size:19px;fill:#cfcaee}
+      .code {font: bold 24px Consolas,monospace}
+      .mint {fill:#86f1d2}
+      .line {stroke:#ada0ff;stroke-width:3;marker-end:url(#tip)}
+    </style>
+  </defs>
+  <rect width="1160" height="454" rx="24" fill="url(#bg)"/>
+  <text x="44" y="71" font-size="46" font-weight="bold" letter-spacing="-2">NØA</text>
+  <path d="M174 35v42" stroke="#5d567b" stroke-width="2"/>
+  <text x="207" y="67" font-size="32" font-weight="bold">Sum the squares of even numbers</text>
+  <g text-anchor="middle">
+    <g fill="#2a2849" stroke="#575278" stroke-width="1.5">
+      <rect x="44" y="112" width="268" height="160" rx="16"/>
+      <rect x="370" y="112" width="202" height="160" rx="16"/>
+      <rect x="630" y="112" width="222" height="160" rx="16"/>
+      <rect x="910" y="112" width="206" height="160" rx="16" stroke="#9382ff" fill="#5737c2"/>
+    </g>
+    <g class="step">
+      <text x="178" y="155">Start at 1, stop at 4</text>
+      <text x="471" y="155">Keep evens</text>
+      <text x="741" y="155">Square each</text>
+      <text x="1013" y="155">Add them up</text>
+    </g>
+    <g transform="translate(0 182)" fill="#86f1d2">
+      <use href="#tile" x="70" fill="#454263"/><use href="#tile" x="126"/>
+      <use href="#tile" x="182" fill="#454263"/><use href="#tile" x="238"/>
+      <use href="#tile" x="415"/><use href="#tile" x="479"/>
+      <text y="37" font-size="26" font-weight="bold"><tspan x="94" class="muted">1</tspan><tspan x="150" class="num">2</tspan><tspan x="206" class="muted">3</tspan><tspan x="262" class="num">4</tspan><tspan x="439" class="num">2</tspan><tspan x="503" class="num">4</tspan></text>
+    </g>
+    <text x="741" y="202" font-size="24">2² = <tspan class="mint" font-weight="bold">4</tspan></text>
+    <text x="741" y="237" font-size="24">4² = <tspan class="mint" font-weight="bold">16</tspan></text>
+    <text x="1013" y="221" font-size="29" font-weight="bold">4 + 16 = <tspan font-size="36" class="mint">20</tspan></text>
+    <path d="M320 192h38" class="line"/><path d="M580 192h38" class="line"/><path d="M860 192h38" class="line"/>
+  </g>
+  <path d="M44 312H1116" stroke="#514d70"/>
+  <g class="caption">
+    <text x="51" y="355">AI agent writes</text>
+    <text x="425" y="355">NØA compiles</text>
+    <text x="798" y="355">Windows runs</text>
+  </g>
+  <g class="code">
+    <text x="51" y="398">energy.noa</text>
+    <text x="425" y="398">x86-64 code</text>
+    <text x="798" y="398">energy.exe 4 <tspan class="mint">→ 20</tspan></text>
+  </g>
+  <path d="M295 376h70" class="line"/><path d="M668 376h70" class="line"/>
+</svg>

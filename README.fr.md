@@ -1,12 +1,30 @@
 # NØA · Un langage de programmation pour les agents IA
 
-L’agent fournit des exemples, reçoit un programme exécutable et peut le corriger instruction par instruction. NØA 0.3 peut générer directement du code machine Windows x64, mesurer plusieurs variantes et mémoriser le meilleur choix pour le processeur local.
+NØA 0.4 compile un programme texte ou JSON en application console autonome pour Windows x64. Le compilateur est écrit en JavaScript. Il génère les instructions machine et construit le fichier Windows directement, sans passer par le C.
 
 [Ouvrir l’atelier hors ligne](https://github.com/ysfAskri/noa/raw/refs/heads/main/NOA.html) · [Protocole des agents](PROTOCOL.md) · [Mesures de performance](BENCHMARKS.md)
 
-## Compiler directement en x86-64
+## Créer un exécutable
 
-L’onglet **Code machine** de l’atelier affiche les octets générés. Sélectionnez une variante puis **Exporter la DLL**. La variante scalaire fonctionne sur Windows x64. La variante AVX2 exige un processeur compatible.
+Ouvrez **Programmes** dans l’atelier. Changez l’argument de 4 à 8 et cliquez sur **Prévisualiser**. Le résultat passe de 20 à 120. **Compiler en .exe** télécharge le programme. Lancez-le depuis un terminal Windows x64 pour lire sa sortie.
+
+Depuis le dépôt avec Node.js 22 ou plus récent, vous pouvez également lancer ces commandes.
+
+```powershell
+node cli.js build examples/energy.noa energy.exe
+.\energy.exe 4
+.\energy.exe 8
+```
+
+L’exécutable fonctionne sans Node.js ni Python. Pour désactiver les optimisations, ajoutez `O0` après un nouveau nom de fichier de sortie. Le compilateur refuse d’écraser un fichier existant.
+
+Les programmes acceptent les fonctions récursives, les entiers signés de 8 à 64 bits, les tableaux locaux, les conditions, les boucles `for` et `while`, `break` et `continue`. Les bornes supérieures sont exclues. Consultez [le guide du langage](LANGUAGE.md) et les [exemples](examples).
+
+Le niveau O2 par défaut simplifie les expressions, supprime les blocs inaccessibles, intègre de petits appels, attribue des registres aux variables et raccourcit les sauts. Ces optimisations sont réalisées à la compilation. Les mesures de variantes décrites ci-dessous concernent les DLL des graphes numériques.
+
+## Compiler un graphe en DLL
+
+Dans **Graphes → Code machine**, l’atelier affiche les octets générés. Sélectionnez une variante puis **Exporter la DLL**. La variante scalaire fonctionne sur Windows x64. La variante AVX2 exige un processeur compatible.
 
 Avec Node.js 22 ou plus récent, cette commande produit une DLL depuis n’importe quel système compatible avec Node. Elle ne nécessite ni C, ni assembleur, ni éditeur de liens externe.
 
@@ -28,7 +46,7 @@ Cette cible accepte une liste de 4 096 entiers signés de 16 bits au maximum, un
 
 ## Essayer la synthèse
 
-1. Enregistrez `NOA.html` et ouvrez-le dans un navigateur.
+1. Enregistrez `NOA.html`, ouvrez-le dans un navigateur et choisissez **Graphes**.
 2. Cliquez sur **Synthétiser**. Trois exemples donnent deux solutions minimales après 126 essais. L’une filtre les nombres pairs puis les élève au carré. L’autre commence par les carrés.
 3. Cliquez sur une solution pour afficher son code. **Pas à pas** ouvre la trace et avance d’une instruction. **Tester WebAssembly** compare les résultats du programme courant avec ceux de l’interpréteur.
 4. Choisissez **Calcul répété** puis **Factoriser**. NØA crée une opération dans `defs` et réutilise son nom aux deux endroits. Le programme principal passe de neuf à cinq instructions et le résultat reste 120.
@@ -55,6 +73,7 @@ Chaque ligne de `nodes` indique l’identifiant, l’opération et ses arguments
 
 ```sh
 node test.js
+node test-exe.js
 node test-x64.js
 node benchmark-x64.js
 node benchmark.js

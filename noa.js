@@ -1,9 +1,12 @@
 "use strict";
-// NØA 0.3 — no host code evaluation, no global registry of user operations.
+// NØA 0.4 — no host code evaluation, no global registry of user operations.
 const NOA = (() => {
   const wasm = typeof module !== "undefined" ? require("./wasm") : NOAWasm;
   const native = typeof module !== "undefined" ? require("./native") : NOANative;
   const x64 = typeof module !== "undefined" ? require("./x64") : NOAX64;
+  const lang = typeof module !== "undefined" ? require("./program") : NOAProgram;
+  const exe = typeof module !== "undefined" ? require("./exe") : NOAExe;
+  const structured = p => typeof p==="string" || (p && Object.hasOwn(p,"functions"));
   const limits = Object.freeze({nodes:64, list:4096, definitions:32, params:8, steps:512});
   const validId = id => Number.isSafeInteger(id) && id >= 0;
   const record = x => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -39,9 +42,10 @@ const NOA = (() => {
 
   function describe() {
     return {
-      version:"0.3", limits,
+      version:"0.4", limits,
       requests:{
-        describe:[], check:["program"], run:["program","backend?"], trace:["program"],
+        describe:[], check:["program"], run:["program","backend?","args?"], trace:["program"],
+        parse:["program"], emitExe:["program","optimize?"],
         patch:["program","edits"], factor:["program","name?"], verify:["program","cases"],
         synthesize:["cases","maxDepth?"], emitC:["program"], emitX64:["program","variant?"],
         tune:["program"],
@@ -53,6 +57,7 @@ const NOA = (() => {
       synthesis:"1–16 cases. One list at ID 0, up to 128 items per list. Unary pipelines of length 1–5.",
       backends:["js","wasm","auto"],
       native:"emitX64 produces a Windows x64 DLL. tune and run/auto require local Node and Python x64 on Windows.",
+      executable:"emitExe accepts .noa text or {functions:{main:{params:[],body:[]}}}. Signed i64, Windows x64, optimize defaults to true.",
       program:"{nodes: [[id, op, ...args]], out: id, defs?: {name: {params, nodes, out}}}",
       operands:"input takes a literal. Other arguments are node IDs. Parameter IDs start at 0 in each definition.",
       types:["num", "list"],
@@ -233,7 +238,11 @@ const NOA = (() => {
     return require("./tune").optimize(program,{compile,run},mode);
   }
 
-  function execute(program,backend = "js") {
+  function execute(program,backend = "js",args=[]) {
+    if (structured(program)) {
+      if (backend!=="js") fail("BACKEND","Utilisez emitExe pour compiler un programme .noa");
+      return {...lang.run(program,args),backend:"js"};
+    }
     if (backend === "auto") return optimize(program,"auto");
     if (!["js","wasm"].includes(backend)) fail("BACKEND","Moteur inconnu");
     const plan = compile(program), values = new Map();
@@ -437,11 +446,14 @@ const NOA = (() => {
       const {action,program,edits,name,cases} = message ?? {};
       switch (action) {
         case "describe": return {ok:true,...describe()};
+        case "parse": return {ok:true,program:lang.parse(program)};
+        case "emitExe": return {ok:true,...exe.compile(program,message.optimize)};
         case "check": {
+          if (structured(program)) return {ok:true,type:"i64",functions:[...lang.prepare(program,false).table.keys()]};
           const plan = compile(program);
           return {ok:true,type:plan.at(-1).type,steps:plan.length};
         }
-        case "run": return {ok:true,...execute(program,message.backend)};
+        case "run": return {ok:true,...execute(program,message.backend,message.args)};
         case "emitC": return {ok:true,...native.emit(compile(program))};
         case "emitX64": return {ok:true,...x64.emit(native.lower(compile(program)),message.variant)};
         case "tune": return {ok:true,...optimize(program,"refresh")};

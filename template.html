@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NØA 0.3 · Langage de programmation pour l’IA</title>
+<title>NØA 0.4 · Langage de programmation pour l’IA</title>
 <style>
 *{box-sizing:border-box}
 :root{--accent:#6745db;--ink:#1d2036;--sub:#626b82;--line:#dfe1ed;--tint:#f0ecff}
@@ -103,18 +103,75 @@ footer details{border:0}
  .tabs{padding:0 14px;gap:18px}
  .tabs button{font-size:14px}
 }
+[hidden]{display:none!important}
+.mode{background:#f2f1f8;padding:4px;display:flex;border-radius:10px}
+.mode button{background:transparent;color:var(--sub);padding:6px 12px;border:0}
+.mode button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #1e183419;color:var(--accent)}
+.studioGrid{grid-template-columns:1.15fr 1fr}
+#programSource{background:transparent;color:#e3ddff;padding:18px 22px;line-height:1.65;height:476px;flex:1;border:0;outline-offset:-2px;border-radius:0}
+#preview{background:#f6f7fb;padding:14px 18px;font-size:17px;max-height:180px;min-height:84px;border-radius:9px;color:#303950}
+#parameters{width:100%;border:1px solid #d5d9e8;border-radius:8px;padding:8px 12px;margin:6px 0 14px}
+#diagnostic{color:#a62539;overflow-wrap:anywhere}
+.sizeBar{background:#eeedf6;height:8px;border-radius:6px;margin:6px 0 16px}
+.sizeBar div{border-radius:6px;height:100%;background:#c2b9ec}
+#afterSize{background:var(--accent)}
+.compilePanel .bar{border-top:1px solid var(--line)}
+.compilePanel .bar:first-child{border-top:0}
+#optimizations{line-height:1.8}
+.studioGrid .foot{font-size:13px}
+@media(max-width:900px){.studioGrid{grid-template-columns:1fr}#programSource{min-height:365px}.mode button{padding:6px 8px}}
 </style>
 </head>
 <body>
 <header><div class="wrap row">
   <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6547de"/><path d="M8 23V9L24 23V9" stroke="white" fill="none" stroke-width="2.5"/><g fill="white"><circle cx="8" cy="23" r="2.6"/><circle cx="24" cy="9" r="2.6"/></g></svg>
-  <b class="logo">NØA</b><span class="tag">v0.3</span>
+  <b class="logo">NØA</b><span class="tag">v0.4</span>
   <span class="muted wide">Langage de programmation pour les agents IA</span>
   <span class="grow"></span>
-  <button id="openFile">Importer</button><input hidden type="file" id="file" accept=".json">
-  <button id="save">Exporter ↓</button>
+  <div class="mode"><button id="showStudio" aria-pressed="true">Programmes</button><button id="showGraphs" aria-pressed="false">Graphes</button></div>
+  <div id="graphFiles" hidden><button id="openFile">Importer</button><input hidden type="file" id="file" accept=".json">
+  <button id="save">Exporter ↓</button></div>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="studio">
+  <nav class="row"><h1>Compilateur</h1><span class="tag">Windows x64</span><span class="grow"></span>
+    <select id="sample" aria-label="Exemple de programme">
+      <option value="energy">Carrés pairs</option><option value="fib">Fibonacci</option><option value="gcd">PGCD</option>
+      <option value="sort">Tri par insertion</option><option value="fizzbuzz">FizzBuzz</option>
+    </select>
+    <button id="previewRun">Prévisualiser</button>
+    <button class="primary" id="exportExe">Compiler en .exe ↓</button>
+  </nav>
+  <div class="grid studioGrid">
+    <section class="editor">
+      <div class="row bar"><span id="sourceName" class="mono"></span><span class="grow"></span>
+        <button id="openSource" class="text">Importer</button><input type="file" id="sourceFile" accept=".noa" hidden>
+        <button id="saveSource" class="text">Enregistrer ↓</button>
+      </div>
+      <textarea id="programSource" spellcheck="false" wrap="off" aria-label="Code source NØA"></textarea>
+      <div class="row foot">NØA · i64<span class="grow"></span>Ctrl + Entrée pour prévisualiser</div>
+    </section>
+    <section class="compilePanel">
+      <div class="bar row">Exécution de référence <span class="grow"></span><span id="runState" class="tag"></span></div>
+      <div class="pad">
+        <label for="parameters" class="muted">Arguments entiers séparés par des espaces</label>
+        <input id="parameters" autocomplete="off" placeholder="Sans argument">
+        <div class="row"><strong>Sortie</strong><span class="grow"></span><small id="exitState"></small></div>
+        <pre id="preview" aria-live="polite"></pre>
+        <div id="diagnostic" role="alert"></div>
+      </div>
+      <div class="bar row">Code machine<span class="grow"></span><label><input id="optimize" type="checkbox" checked> Optimiser</label></div>
+      <div class="pad">
+        <div class="row">Sans optimisation<span class="grow"></span><strong id="before"></strong></div>
+        <div class="sizeBar"><div style="width:100%"></div></div>
+        <div class="row">Après optimisation<span class="grow"></span><strong id="after"></strong></div>
+        <div class="sizeBar"><div id="afterSize"></div></div>
+        <p id="optimizations" class="muted"></p><strong id="fileSize"></strong>
+      </div>
+    </section>
+  </div>
+  <footer class="muted">La prévisualisation utilise l’interpréteur local. Le fichier .exe s’exécute dans un terminal Windows x64. Les arguments saisis ici servent uniquement à la prévisualisation.</footer>
+</main>
+<main class="wrap" id="graphStudio" hidden>
 <nav class="row"><h1>Atelier NØA</h1><span class="grow"></span>
 <select id="example" aria-label="Programme">
   <option>Carrés pairs</option><option>Calcul répété</option><option>Opération réutilisable</option>

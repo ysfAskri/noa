@@ -1,5 +1,18 @@
 # NØA measurements
 
+## 0.4 · Console executable optimization
+
+Run `node benchmark-exe.js` on Windows x64. This compiles [energy.noa](examples/energy.noa) twice and starts each executable with a limit of 50,000,000. Each output is checked against the exact sum of squares formula wrapped to signed 64 bits. Both produced `6960524115266225536`.
+
+| Mode | Machine code | PE file | Median wall time |
+| --- | ---: | ---: | ---: |
+| O0 | 1,000 bytes | 3,584 bytes | 186.32 ms |
+| O2 (default) | 630 bytes | 3,584 bytes | 87.43 ms |
+
+O2 was **2.13× as fast as O0** on this workload. It inlined the small square function and replaced the evenness check with a bit test, alongside register allocation and shorter branches. File alignment kept the total PE size unchanged.
+
+The local run used an Intel Core Ultra 9 185H on Windows x64 with Node 24.16 as the driver. Timings include process startup, argument parsing, the calculation and stdout capture. Compilation is excluded. Each median covers 11 runs after two warm-ups, with alternating order. No CPU pinning. This measures one example against its unoptimized build. The separate DLL experiments below measure hot loops and use different programs.
+
 ## 0.3 · Direct machine code for Windows x64
 
 Run `node benchmark-x64.js` on Windows x64 with 64-bit Node.js and Python. No C compiler is involved. The [driver](benchmark-x64.js) measures the sum of even squares using the same fixed input distribution as the older experiment below. Repeat it three times to reproduce the aggregation. All four variants passed the VM checks.

@@ -1,0 +1,14 @@
+fn gcd(a, b) {
+  while b != 0 {
+    let remainder = a % b;
+    a = b;
+    b = remainder;
+  }
+  if a < 0 { return -a; }
+  return a;
+}
+
+fn main() {
+  print(gcd(arg(0, 84), arg(1, 30)));
+  return 0;
+}
