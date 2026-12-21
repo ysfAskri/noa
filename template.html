@@ -1,0 +1,76 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NØA · Atelier</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fa;color:#191d31;font:14px "Segoe UI",sans-serif}header,nav,.row,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:white;border-bottom:1px solid #dedfe7;padding:15px 5%}b.logo{font-size:23px;letter-spacing:2px}small,.muted{color:#697088}.sp{flex:1}main{width:90%;max-width:1400px;margin:30px auto}button,select{font:600 14px "Segoe UI";background:white;border:1px solid #d5d8e2;border-radius:9px;padding:10px 16px;color:inherit;cursor:pointer}button:hover,select:hover{border-color:#7354ea}button:active{transform:translateY(1px)}.primary{background:#6343dd;color:white;border-color:#6343dd}select{font-size:clamp(17px,2vw,24px);background:transparent;border:0;padding:4px 8px 4px 0;max-width:100%;letter-spacing:-.6px}
+section{background:white;border:1px solid #dfe1e9;border-radius:16px;overflow:hidden;box-shadow:0 3px 6px #161b3104}.bar{padding:16px 21px;border-bottom:1px solid #e6e8ee;font-weight:600}.mono,code,textarea,pre{font:14px/1.65 Consolas,monospace}.pill{font:600 12px "Segoe UI";padding:5px 10px;border-radius:20px;background:#e5f7f0;color:#107358}.canvas{overflow:auto;background:radial-gradient(#d9dce6 .9px,transparent 1px) 0 0/17px 17px,#fafbfe}#graph{position:relative;margin:auto}svg.wires{position:absolute;inset:0}.node{position:absolute;width:188px;height:128px;border:1px solid #cfd4e3;background:white;border-radius:13px;padding:13px;box-shadow:0 4px 9px #20204a0a}.done{border-color:#ad9cf2}.last{background:#6547de;color:white;border-color:#6547de}.node strong{font-size:15px}.icon{display:grid;place-items:center;background:#eeeaff;color:#6144cd;width:31px;height:31px;border-radius:8px;font:bold 19px Georgia}.node .row{gap:7px}.node code{font-size:12px;opacity:.76}.val{font:600 15px Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:12px}.last .val{font-size:24px}.bars{height:27px;display:flex;align-items:end;gap:4px;margin-top:6px}.bars i{background:#9079ee;border-radius:2px;width:13px}.bottom{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}.editor{background:#191c30;color:#f6f7ff;border-color:#191c30}.editor .bar{border-color:#35384d}.editor button{background:transparent;color:#c5c6e4;border:0;padding:0}textarea{width:100%;height:220px;background:transparent;color:#d4cbff;padding:14px 22px;resize:vertical;border:0;tab-size:2}.hint{padding:10px 21px 16px;color:#a6aecb;font-size:13px}#trace{max-height:300px;overflow:auto}#trace .row{padding:12px 20px;border-bottom:1px solid #eff0f6;flex-wrap:nowrap}#trace code{overflow-wrap:anywhere;min-width:0}#trace .result{background:#f1eeff;color:#5a3bce;font-weight:bold}#error{background:#ffebed;color:#ac2032;padding:14px 20px;overflow-wrap:anywhere}details{margin:20px 0;line-height:1.75}summary{cursor:pointer;font-weight:600}nav{margin-bottom:20px}pre{overflow:auto}.tag{color:#6e53ca;background:#efebff;padding:4px 8px;border-radius:6px;font-size:12px}
+@media(max-width:850px){.bottom{grid-template-columns:1fr}nav select{width:100%}header{gap:6px}header button{padding:8px}main{margin:18px auto}.wide{display:none}}
+</style>
+<header><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#6547de"/><path d="M8 23V9L24 23V9" stroke="white" fill="none" stroke-width="2.5"/><g fill="white"><circle cx="8" cy="23" r="2.6"/><circle cx="24" cy="9" r="2.6"/></g></svg><b class="logo">NØA</b><span class="tag">v0.1</span><span class="sp"></span><button id="openFile">Importer</button><input hidden type="file" id="file" accept=".json"><button id="save">Exporter ↓</button></header>
+<main><nav><select id="example" aria-label="Programme"><option>Somme des carrés pairs</option><option>Prix après taxe et remise</option><option>Tri numérique</option><option>Moyenne</option><option disabled>Programme personnalisé</option></select><span class="sp"></span><button id="reset" title="Effacer les résultats">↺ Réinitialiser</button><button id="step">▷| Pas à pas</button><button class="primary" id="run">▶　Exécuter</button></nav>
+<section><div class="bar">Graphe du programme <span id="count" class="muted"></span><span class="sp"></span><span id="status" class="pill" role="status"></span></div><div id="error" hidden role="alert"></div><div class="canvas"><div id="graph"></div></div></section>
+<div class="bottom"><section class="editor"><div class="bar"><span style="color:#b4a1ff">{ }</span> Programme <small style="color:#abaecb">JSON</small><span class="sp"></span><button id="restore">Restaurer l’exemple</button></div><textarea id="src" aria-label="Source JSON" spellcheck="false" wrap="off"></textarea><div class="hint">Remplacez « even » par « odd », puis exécutez avec Ctrl + Entrée.</div></section>
+<section><div class="bar">Trace d’exécution<span class="sp"></span><span class="muted" id="progress"></span></div><div id="trace"></div></section></div>
+<details><summary>Comment écrire un programme NØA ?</summary>
+<p>Chaque ligne du tableau nodes définit un nœud. Utilisez <code>[0,"input",[1,2,3]]</code> pour une liste ou <code>[0,"input",10]</code> pour un nombre. Pour les autres opérations, chaque argument est l’identifiant d’un nœud. Par exemple, <code>[2,"mul",0,1]</code> multiplie les nombres des nœuds 0 et 1. Le champ <code>out</code> désigne la sortie. Tous les nœuds doivent y contribuer.</p>
+<p>Sur une liste, <code>even</code> et <code>odd</code> gardent les entiers pairs et impairs, <code>square</code> élève au carré et <code>sort</code> trie par ordre croissant. <code>sum</code> et <code>count</code> produisent un nombre. Sur deux nombres, utilisez <code>add, sub, mul, div</code>.</p>
+<p>Les calculs utilisent des nombres flottants. Limites de 64 nœuds et de 4 096 valeurs par liste. Exportez le programme pour conserver vos modifications avant de fermer la page.</p></details></main>
+<script>
+/*CORE*/
+const $=id=>document.getElementById(id);
+const examples=[
+[[0,"input",[1,2,3,4,5,6,7,8]],[1,"even",0],[2,"square",1],[3,"sum",2]],
+[[0,"input",100],[1,"input",1.2],[2,"mul",0,1],[3,"input",15],[4,"sub",2,3]],
+[[0,"input",[42,7,15,-3,8]],[1,"sort",0]],
+[[0,"input",[10,14,18]],[1,"sum",0],[2,"count",0],[3,"div",1,2]]];
+const names={input:["Entrée","↳"],even:["Pairs","2n"],odd:["Impairs","≠"],square:["Carrés","x²"],sum:["Somme","Σ"],count:["Effectif","#"],mul:["Produit","×"],sub:["Différence","−"],add:["Addition","+"],div:["Quotient","÷"],sort:["Tri","↑"]};
+let plan=[],trace=[],vm,index=0,dirty=false,failed=false;
+function draw(){
+ const levels=[],pos=new Map(),g=$("graph");
+ for(const n of plan)(levels[n.depth]??=[]).push(n);
+ const w=Math.max(g.parentElement.clientWidth,levels.length*248),h=Math.max(254,...levels.map(a=>a.length*154+28));
+ g.style.width=w+"px";g.style.height=h+"px";
+ levels.forEach((a,i)=>a.forEach((n,j)=>pos.set(n.id,[(i+.5)*w/levels.length-94,h/2+(j-(a.length-1)/2)*154-64])));
+ let wires="",cards="";
+ plan.forEach(({id,op,args,type},i)=>{
+ const [x,y]=pos.get(id),r=trace[i],v=r?.value,last=i===plan.length-1;
+ if(op!=="input")args.forEach((ref,k)=>{
+ const [a,b]=pos.get(ref),u=a+188,t=b+64,z=y+64+(k-(args.length-1)/2)*28,m=(x+u)/2;
+ wires+='<path d="M'+u+' '+t+' C'+m+' '+t+' '+m+' '+z+' '+x+' '+z+'" stroke="'+(r?"#856be6":"#bec5da")+'" fill="none" stroke-width="2"/><circle cx="'+x+'" cy="'+z+'" r="4" fill="#8064de"/>';
+ });
+ let bars="";
+ if(Array.isArray(v)){const max=Math.max(1,...v.map(Math.abs));bars=v.slice(0,20).map(n=>'<i style="height:'+Math.max(2,Math.abs(n)* (25/max))+'px;'+(last?'background:white':'')+'"></i>').join("")}
+ cards+='<div class="node '+(r?last?"last":"done":"")+'" style="left:'+x+'px;top:'+y+'px"><div class="row"><span class="icon">'+names[op][1]+'</span><strong>'+names[op][0]+'</strong><span class="sp"></span><code>#'+id+'</code></div><div class="val">'+(r?JSON.stringify(v):"…")+'</div>'+(bars?'<div class="bars">'+bars+'</div>':'<code>'+(last?"Sortie · ":"")+type+'</code>')+'</div>';
+ });
+ g.innerHTML='<svg class="wires" width="'+w+'" height="'+h+'">'+wires+'</svg>'+cards;
+ $("trace").innerHTML=trace.map(({id,op,value},i)=>'<div class="row '+(i===plan.length-1?"result":"")+'"><span class="muted mono">#'+id+'</span><b>'+op+'</b><span class="sp"></span><code>'+JSON.stringify(value)+'</code></div>').join("");
+ $("trace").scrollTop=$("trace").scrollHeight;
+ $("count").textContent="· "+plan.length+" nœud"+(plan.length>1?"s":"");
+ $("progress").textContent=trace.length+" / "+plan.length;
+ $("status").textContent=failed?"Erreur":!trace.length?"Prêt":trace.length===plan.length?"✓ Terminé":"En pause";
+ $("status").style.color=failed?"#ac2032":"";
+}
+function fail(e){failed=true;$("error").hidden=false;$("error").textContent=e.message;draw()}
+function prepare(){
+ trace=[];plan=[];failed=false;$("error").hidden=true;
+ try{const p=JSON.parse($("src").value);plan=NOA.compile(p);vm=NOA.steps(p);draw()}catch(e){fail(e)}
+}
+function execute(single=false){
+ if(failed||trace.length===plan.length)prepare();
+ if(failed)return;
+ try{do{trace.push(vm.next().value)}while(!single&&trace.length<plan.length);draw()}catch(e){fail(e)}
+}
+function loadExample(i){
+ index=i;$("example").selectedIndex=i;dirty=false;
+ const rows=examples[i];$("src").value='{\n  "nodes": [\n    '+rows.map(r=>JSON.stringify(r)).join(',\n    ')+'\n  ],\n  "out": '+rows.at(-1)[0]+'\n}';prepare();execute()
+}
+function edited(){dirty=true;$("example").selectedIndex=4;prepare()}
+$("src").oninput=edited;
+$("src").onkeydown=e=>{if(e.ctrlKey&&e.key==="Enter"){e.preventDefault();execute()}};
+$("run").onclick=()=>execute();$("step").onclick=()=>execute(true);$("reset").onclick=prepare;
+const replaceOK=()=>!dirty||confirm("Remplacer le programme modifié ?");
+$("example").onchange=e=>{if(replaceOK())loadExample(e.target.selectedIndex);else e.target.selectedIndex=4};
+$("restore").onclick=()=>{if(replaceOK())loadExample(index)};
+$("save").onclick=()=>{if(!plan.length)return prepare();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([$("src").value],{type:"application/json"}));a.download="programme.noa.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$("openFile").onclick=()=>$("file").click();
+$("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!replaceOK())return;try{const s=await f.text();NOA.compile(JSON.parse(s));$("src").value=s;edited();execute()}catch(err){alert(err.message)}};
+window.onresize=draw;loadExample(0);
+</script></html>
